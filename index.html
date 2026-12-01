@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Animes da Temporada</title>
+<meta name="description" content="Os animes de cada temporada com sinopse em português e onde assistir no Brasil: Crunchyroll, Netflix, Prime Video e Disney+.">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff3d7f'/%3E%3Crect x='14' y='18' width='36' height='26' rx='6' fill='none' stroke='white' stroke-width='5'/%3E%3Cpath d='M28 26v10l9-5z' fill='white'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Animes da Temporada">
+<meta property="og:description" content="Sinopses em português e onde assistir cada anime no Brasil.">
+<meta property="og:url" content="https://phillcampinhoo.github.io/animes-da-temporada/">
+<meta property="og:image" content="https://phillcampinhoo.github.io/animes-da-temporada/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -24,9 +36,10 @@ h1,h2,h3{font-weight:650;letter-spacing:-.02em}
 .wrap{max-width:1240px;margin:0 auto}
 .hero{padding-top:clamp(28px,5vw,72px)}
 .hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
-.seasons{display:inline-flex;gap:2px;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:999px;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-bottom:22px}
-.sea{font:inherit;font-weight:500;font-size:14px;color:var(--mute);background:none;border:0;border-radius:999px;padding:0 14px;min-height:36px;cursor:pointer;white-space:nowrap;flex:none}
-.sea[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0000001a,0 0 0 1px var(--line)}
+.seasons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px}
+.sea{font:inherit;font-weight:500;font-size:14px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer;white-space:nowrap}
+.sea:hover{color:var(--ink)}
+.sea[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .kick{display:inline-flex;align-items:center;gap:8px;color:var(--pkd);font-weight:600;font-size:14px}
 .kick:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
@@ -55,6 +68,7 @@ h1{font-size:clamp(36px,5.6vw,56px);line-height:1.03;margin:10px 0 14px;text-wra
 .search svg{position:absolute;left:13px;top:50%;translate:0 -50%;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:inherit;font-weight:500;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:background .15s}
+.chip[hidden]{display:none}
 .chip:hover{background:var(--soft)}
 .chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -87,6 +101,20 @@ h1{font-size:clamp(36px,5.6vw,56px);line-height:1.03;margin:10px 0 14px;text-wra
 .svc:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 .svc:hover{background:var(--card)}.svc:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .svc em{font-style:normal;font-weight:400;color:var(--mute)}
+.cnt{font-size:12px;font-weight:600;background:var(--accs);color:var(--pkd);border-radius:999px;padding:1px 7px}.cnt:empty{display:none}
+.chip[aria-pressed=true] .cnt{background:var(--bg);color:var(--ink)}
+.live{margin:-10px 0 18px;font-size:13px;color:var(--mute)}
+.ani{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.ani span{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px 9px;white-space:nowrap}
+.ani .nx{background:var(--accs);border-color:transparent;color:var(--pkd);font-weight:600}
+.ani .nx.today{background:var(--acc);color:#fff}
+.mine{display:flex;gap:6px;margin-top:4px}
+.mb{font:inherit;font-size:13px;font-weight:600;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:0 12px;min-height:36px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.mb:hover{color:var(--ink);background:var(--soft)}.mb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mb svg{flex:none}
+.card.on{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.from{font-size:12px;color:var(--mute)}
 .dub{display:inline-flex;align-items:center;min-height:28px;font-size:12px;font-weight:600;color:var(--pkd);background:var(--accs);border-radius:999px;padding:0 10px}
 .empty{grid-column:1/-1;text-align:center;padding:48px 16px;border:1px dashed var(--line);border-radius:18px;color:var(--mute)}
 .more{border-top:1px solid var(--line)}
@@ -121,11 +149,13 @@ footer h2{font-size:18px;margin:0 0 6px}
 <nav class="bar" aria-label="Filtros">
   <div class="wrap">
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" placeholder="Buscar anime, estúdio ou gênero" aria-label="Buscar"></label>
+      <input id="q" type="search" placeholder="Buscar anime ou estúdio" aria-label="Buscar"></label>
     <div class="chips" id="svcChips"></div>
     <div class="chips">
       <button class="chip" id="fNew" aria-pressed="false">Só novos</button>
       <button class="chip" id="fDub" aria-pressed="false">Com dublagem</button>
+      <button class="chip" id="fToday" aria-pressed="false" hidden>Sai hoje</button>
+      <button class="chip" id="fMine" aria-pressed="false">Minha lista<span class="cnt" id="mineCnt"></span></button>
     </div>
   </div>
 </nav>
@@ -133,6 +163,7 @@ footer h2{font-size:18px;margin:0 0 6px}
 <main class="band">
   <div class="wrap">
     <div class="info"><h2 id="count"></h2><p id="hint"></p></div>
+    <p class="live" id="live" aria-live="polite"></p>
     <div class="grid" id="grid"></div>
   </div>
 </main>
@@ -148,7 +179,7 @@ footer h2{font-size:18px;margin:0 0 6px}
 <footer class="band">
   <div class="wrap">
     <h2>Sobre os dados</h2>
-    <p class="note">Lista desta temporada montada em <span id="em"></span> a partir dos calendários oficiais divulgados pela Crunchyroll Brasil e da imprensa (O Vício, Omelete, Critical Hits, Gizmodo, Final Weapon). As datas são da estreia no streaming. Catálogos mudam por região: na dúvida, confirme no app. Dublagem marcada só quando foi anunciada. Os botões de streaming abrem a busca do serviço com o nome do anime, e “Ver pôster oficial” abre a busca do anime no MyAnimeList.<span id="nota"></span></p>
+    <p class="note">Lista desta temporada montada em <span id="em"></span> a partir dos calendários oficiais divulgados pela Crunchyroll Brasil e da imprensa (O Vício, Omelete, Critical Hits, Gizmodo, Final Weapon). As datas são da estreia no streaming. Catálogos mudam por região: na dúvida, confirme no app. Dublagem marcada só quando foi anunciada. Os botões de streaming abrem a busca do serviço com o nome do anime. Episódios, horários, notas e o link “Ver pôster oficial” vêm do AniList quando o anime é encontrado lá (senão o link abre a busca no MyAnimeList). A “Minha lista” fica salva só neste navegador.<span id="nota"></span></p>
   </div>
 </footer>
 
@@ -271,9 +302,15 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const dt=s=>new Date(s+"T12:00:00");
 for(const k of KEYS)SEASONS[k].list.forEach((a,i)=>{a.i=i;a.wd=dt(a.d).getDay();a.k=(a.t+" "+(a.o||"")+" "+(a.st||"")+" "+a.g).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")});
 
-const st={q:"",svc:null,day:null,nw:false,dub:false};
+const st={q:"",svc:null,day:null,nw:false,dub:false,today:false,mine:false};
+const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+for(const k of KEYS)SEASONS[k].list.forEach(a=>{a.id=norm(a.t).slice(0,60);a.sk=k});
+// Minha lista: {id:"quero"|"vendo"}, salva só neste navegador
+let MINE={};try{MINE=JSON.parse(localStorage.getItem("animes-lista")||"{}")||{}}catch(e){}
+const saveMine=()=>{try{localStorage.setItem("animes-lista",JSON.stringify(MINE))}catch(e){}};
+const ALL=()=>KEYS.flatMap(k=>SEASONS[k].list);
 try{const s=JSON.parse(localStorage.getItem("animes-f")||"null");if(s)Object.assign(st,s,{q:""})}catch(e){}
-const save=()=>{try{localStorage.setItem("animes-f",JSON.stringify({svc:st.svc,day:st.day,nw:st.nw,dub:st.dub}))}catch(e){}};
+const save=()=>{try{localStorage.setItem("animes-f",JSON.stringify({svc:st.svc,day:st.day,nw:st.nw,dub:st.dub,mine:st.mine}))}catch(e){}};
 
 const $=id=>document.getElementById(id);
 const cnt=k=>A.filter(a=>a.w.some(w=>w[0]===k)).length;
@@ -288,7 +325,8 @@ function setSeason(k){
   $("legend").innerHTML=Object.entries(SV).map(([k2,v])=>`<span><i style="background:${v.c}"></i>${v.n} · ${cnt(k2)}</span>`).join("");
   $("contBox").hidden=!CONT.length;
   $("cont").innerHTML=CONT.map(c=>`<li>${esc(c[0])}<span>${esc(c[1])}</span></li>`).join("");
-  drawWeek();render();
+  $("fToday").hidden=true;$("live").textContent="";if(!st.mine)st.today=false;
+  drawWeek();render();loadLive(k);
 }
 
 function drawWeek(){
@@ -301,24 +339,38 @@ function drawWeek(){
 function card(a){
   const D=dt(a.d);
   const links=a.w.map(([k,note])=>`<a class="svc" style="--c:${SV[k].c}" href="${SV[k].u}${encodeURIComponent(a.o&&a.o.length<40?a.o:a.t.split(" – ")[0])}" target="_blank" rel="noopener">${SV[k].n}${note?` <em>· ${esc(note)}</em>`:""}</a>`).join("");
-  return `<article class="card" style="animation-delay:${Math.min(a.r,12)*25}ms">
+  const m=a.al,mv=MINE[a.id];
+  const poster=m&&m.siteUrl?m.siteUrl:`https://myanimelist.net/anime.php?cat=anime&q=${encodeURIComponent((a.o||a.t).split(" – ")[0].slice(0,100))}`;
+  const nx=m&&m.nextAiringEpisode,ani=[];
+  if(nx)ani.push(`<span class="nx${isToday(nx.airingAt)?" today":""}" data-at="${+nx.airingAt}" data-ep="${+nx.episode}">${esc(nextLabel(nx))}</span>`);
+  if(m&&m.episodes)ani.push(`<span>${+m.episodes} episódios</span>`);
+  else if(m&&nx)ani.push(`<span>${+nx.episode-1} já no ar</span>`);
+  if(m&&m.averageScore)ani.push(`<span>Nota ${(m.averageScore/10).toFixed(1).replace(".",",")}</span>`);
+  if(m&&!nx&&m.status==="FINISHED")ani.push(`<span>Terminou</span>`);
+  const bk=(v,l,ic)=>`<button class="mb" data-mine="${v}" data-id="${esc(a.id)}" aria-pressed="${mv===v}">${ic}${l}</button>`;
+  return `<article class="card${mv?" on":""}" data-card="${esc(a.id)}" style="animation-delay:${Math.min(a.r,12)*25}ms">
   <div class="body"><div class="top"><div class="stamp"><b>${D.getDate()}</b><span>${MON[D.getMonth()]} · ${DAYS[a.wd].toLowerCase()}</span></div>
    ${a.n?'<span class="tag new">Novo</span>':'<span class="tag">Continuação</span>'}</div>
-   <h3>${esc(a.t)}</h3>${a.o&&a.o!==a.t?`<div class="orig">${esc(a.o)}</div>`:""}
+   ${st.mine&&a.sk!==SK?`<div class="from">${esc(SEASONS[a.sk].nome)}</div>`:""}<h3>${esc(a.t)}</h3>${a.o&&a.o!==a.t?`<div class="orig">${esc(a.o)}</div>`:""}
    <div class="meta">${esc(a.g)}${a.st?` · ${esc(a.st)}`:""}</div>
-   <a class="poster" href="https://myanimelist.net/anime.php?cat=anime&q=${encodeURIComponent((a.o||a.t).split(" – ")[0].slice(0,100))}" target="_blank" rel="noopener">Ver pôster oficial<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+   ${ani.length?`<div class="ani">${ani.join("")}</div>`:""}
+   <a class="poster" href="${esc(poster)}" target="_blank" rel="noopener">Ver pôster oficial<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
    <p class="syn">${esc(a.s)}</p>
-   <div class="where"><small>Onde assistir no Brasil</small>${links||'<span class="meta">Sem streaming confirmado no Brasil</span>'}${a.dub?'<span class="dub">Dublagem anunciada</span>':""}</div></div></article>`;
+   <div class="where"><small>Onde assistir no Brasil</small>${links||'<span class="meta">Sem streaming confirmado no Brasil</span>'}${a.dub?'<span class="dub">Dublagem anunciada</span>':""}</div>
+   <div class="mine">${bk("quero","Quero ver",'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>')}${bk("vendo","Assistindo",'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>')}</div></div></article>`;
 }
 function render(){
   const q=st.q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
-  const list=A.filter(a=>(!q||a.k.includes(q))&&(!st.svc||a.w.some(w=>w[0]===st.svc))&&(st.day===null||a.wd===st.day)&&(!st.nw||a.n)&&(!st.dub||a.dub))
-    .sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:x.i-y.i);
+  const base=st.mine?ALL().filter(a=>MINE[a.id]):A;
+  const list=base.filter(a=>(!q||a.k.includes(q))&&(!st.svc||a.w.some(w=>w[0]===st.svc))&&(st.mine||st.day===null||a.wd===st.day)&&(!st.nw||a.n)&&(!st.dub||a.dub)&&(!st.today||(a.al&&a.al.nextAiringEpisode&&isToday(a.al.nextAiringEpisode.airingAt))))
+    .sort(st.today?(x,y)=>x.al.nextAiringEpisode.airingAt-y.al.nextAiringEpisode.airingAt:st.mine?(x,y)=>(MINE[x.id]===MINE[y.id]?0:MINE[x.id]==="vendo"?-1:1)||(x.d<y.d?1:x.d>y.d?-1:0):(x,y)=>x.d<y.d?-1:x.d>y.d?1:x.i-y.i);
   list.forEach((a,r)=>a.r=r);
-  $("grid").innerHTML=list.length?list.map(card).join(""):`<div class="empty">Nenhum anime com esses filtros.<br><button class="clear" data-clear>Limpar filtros</button></div>`;
-  const f=[st.svc&&SV[st.svc].n,st.day!==null&&"estreias de "+DAYS[st.day].toLowerCase(),st.nw&&"só novos",st.dub&&"com dublagem"].filter(Boolean);
+  $("grid").innerHTML=list.length?list.map(card).join(""):`<div class="empty">${st.mine&&!Object.keys(MINE).length?"Sua lista está vazia. Toque em “Quero ver” ou “Assistindo” num anime para guardar aqui.":st.today?"Nenhum episódio desta temporada vai ao ar hoje no Japão.":"Nenhum anime com esses filtros."}<br><button class="clear" data-clear>Limpar filtros</button></div>`;
+  const f=[st.mine&&"minha lista (todas as temporadas)",st.today&&"sai hoje",st.svc&&SV[st.svc].n,!st.mine&&st.day!==null&&"estreias de "+DAYS[st.day].toLowerCase(),st.nw&&"só novos",st.dub&&"com dublagem"].filter(Boolean);
   $("count").textContent=list.length+(list.length===1?" anime":" animes");
   $("hint").innerHTML=f.length?esc(f.join(" · "))+` <button class="clear" data-clear>Limpar</button>`:"Ordenado pela data de estreia";
+  $("fMine").setAttribute("aria-pressed",st.mine);$("fToday").setAttribute("aria-pressed",st.today);
+  $("mineCnt").textContent=Object.keys(MINE).length||"";
   document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===st.svc));
   document.querySelectorAll(".col").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.d===st.day));
   $("fNew").setAttribute("aria-pressed",st.nw);$("fDub").setAttribute("aria-pressed",st.dub);
@@ -331,9 +383,61 @@ document.addEventListener("click",e=>{
   else if(c){const d=+c.dataset.d;st.day=st.day===d?null:d;render();document.querySelector("main").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
   else if(e.target.closest("#fNew")){st.nw=!st.nw;render()}
   else if(e.target.closest("#fDub")){st.dub=!st.dub;render()}
-  else if(e.target.closest("[data-clear]")){Object.assign(st,{q:"",svc:null,day:null,nw:false,dub:false});$("q").value="";render()}
+  else if(e.target.closest("#fMine")){st.mine=!st.mine;if(st.mine)st.today=false;render()}
+  else if(e.target.closest("#fToday")){st.today=!st.today;if(st.today)st.mine=false;render()}
+  else if(e.target.closest("[data-mine]")){const b=e.target.closest("[data-mine]"),id=b.dataset.id,v=b.dataset.mine;
+    if(MINE[id]===v)delete MINE[id];else MINE[id]=v;saveMine();
+    if(st.mine)render();else{const c=b.closest(".card");c.classList.toggle("on",!!MINE[id]);c.querySelectorAll("[data-mine]").forEach(x=>x.setAttribute("aria-pressed",MINE[id]===x.dataset.mine));$("mineCnt").textContent=Object.keys(MINE).length||""}}
+  else if(e.target.closest("[data-clear]")){Object.assign(st,{q:"",svc:null,day:null,nw:false,dub:false,today:false,mine:false});$("q").value="";render()}
 });
 $("q").addEventListener("input",e=>{st.q=e.target.value;render()});
+// ---- Dados ao vivo do AniList (episódios, horários, notas). Horários mostrados em Brasília.
+const TZ="America/Sao_Paulo";
+const dayKey=t=>new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(t*1000));
+const isToday=t=>dayKey(t)===dayKey(Date.now()/1000);
+function nextLabel(nx){
+  const d=new Date(nx.airingAt*1000),now=Date.now()/1000,diff=nx.airingAt-now;
+  const hm=new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(d);
+  const wd=new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,weekday:"short"}).format(d).replace(".","");
+  const when=isToday(nx.airingAt)?"hoje":dayKey(nx.airingAt)===dayKey(now+86400)?"amanhã":wd;
+  const rel=diff<=0?"no ar":diff<3600?`em ${Math.max(1,Math.round(diff/60))} min`:diff<86400?`em ${Math.round(diff/3600)} h`:`em ${Math.round(diff/86400)} dias`;
+  return `Ep. ${nx.episode} · ${when}, ${hm} · ${rel}`;
+}
+const SEA={"jan":"WINTER","abr":"SPRING","jul":"SUMMER","out":"FALL"};
+const Q=`query($p:Int,$s:MediaSeason,$y:Int,$st:MediaStatus){Page(page:$p,perPage:50){pageInfo{hasNextPage}media(type:ANIME,season:$s,seasonYear:$y,status:$st,isAdult:false,sort:POPULARITY_DESC){id siteUrl episodes status averageScore synonyms title{romaji english native}nextAiringEpisode{airingAt episode}}}}`;
+async function gql(v){const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({query:Q,variables:v})});if(!r.ok)throw new Error(r.status);return (await r.json()).data.Page}
+async function pages(v,max){let out=[];for(let p=1;p<=max;p++){const pg=await gql({...v,p});out=out.concat(pg.media);if(!pg.pageInfo.hasNextPage)break}return out}
+function match(list,media){
+  const names=media.map(m=>({m,n:[m.title.romaji,m.title.english,...(m.synonyms||[])].map(norm).filter(x=>x.length>2)}));
+  for(const a of list){
+    const mine=[a.o,a.t.split(" – ")[0],a.t].map(norm).filter(x=>x.length>2);let best=null,score=0;
+    for(const {m,n} of names)for(const x of mine)for(const y of n){
+      const sh=Math.min(x.length,y.length),s=x===y?3:(sh>=8&&(x.startsWith(y)||y.startsWith(x)))?2:(sh>=10&&(x.includes(y)||y.includes(x)))?1:0;
+      if(s>score){score=s;best=m}}
+    a.al=best||a.al||null;
+  }
+}
+const LOADED={};
+async function loadLive(k){
+  if(LOADED[k])return;LOADED[k]=1;
+  const [mon,yr]=k.split("-"),cur=k===KEYS[KEYS.length-1],ck="animes-al-"+k;
+  try{const c=JSON.parse(localStorage.getItem(ck)||"null");if(c&&Date.now()-c.t<(cur?3600e3:7*864e5)){match(SEASONS[k].list,c.m);if(k===SK)afterLive(true);return}}catch(e){}
+  if(k===SK)$("live").textContent="Carregando episódios e horários…";
+  try{
+    let media=await pages({s:SEA[mon],y:+yr},4);
+    if(cur)media=media.concat(await pages({st:"RELEASING"},3));
+    const slim=media.map(m=>({id:m.id,siteUrl:m.siteUrl,episodes:m.episodes,status:m.status,averageScore:m.averageScore,synonyms:m.synonyms,title:m.title,nextAiringEpisode:m.nextAiringEpisode}));
+    try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),m:slim}))}catch(e){}
+    match(SEASONS[k].list,slim);if(k===SK)afterLive(true);
+  }catch(e){LOADED[k]=0;if(k===SK){$("live").textContent="Não deu para carregar os episódios agora. O resto do site funciona normalmente.";}}
+}
+function afterLive(ok){
+  const n=A.filter(a=>a.al).length,cur=SK===KEYS[KEYS.length-1];
+  $("fToday").hidden=!cur||!A.some(a=>a.al&&a.al.nextAiringEpisode);
+  $("live").textContent=ok&&n?(cur?"Próximos episódios no horário de Brasília, conforme a exibição no Japão — no streaming podem sair um pouco depois. Dados do AniList.":"Episódios e notas do AniList."):"";
+  render();
+}
+setInterval(()=>{document.querySelectorAll(".nx[data-at]").forEach(el=>{const at=+el.dataset.at;el.textContent=nextLabel({airingAt:at,episode:+el.dataset.ep});el.classList.toggle("today",isToday(at))})},60000);
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(KEYS.includes(h)&&h!==SK)setSeason(h)});
 setSeason(SK);
 }
