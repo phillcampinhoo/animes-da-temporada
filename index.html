@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animes da Temporada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo e atual, como um app de streaming bem desenhado
+   IDEA: um guia de programação limpo — a semana como gráfico discreto, os animes como fichas
+   PICTURE: semana de estreias em barras empilhadas por streaming, num painel claro
+   COLOUR and TYPE: neutros quase brancos/quase pretos, um rosa #ff3d7f só de acento; Geist
+   LAYOUT: título e painel lado a lado, filtros fixos em vidro, grade de cards arejada */
+:root{color-scheme:light dark;
+--bg:light-dark(#fafafa,#0b0b0c);--card:light-dark(#ffffff,#141416);--ink:light-dark(#0a0a0b,#f2f2f3);--mute:light-dark(#6b6b73,#9a9aa3);
+--line:light-dark(#ebebee,#232327);--soft:light-dark(#f3f3f5,#18181b);--acc:#ff3d7f;--accs:light-dark(#ffe8f0,#3a1222);--pkd:light-dark(#e0245e,#ff6d9c);
+--cr:#f47521;--nf:#e50914;--pv:#00a8e1;--dp:#3b5bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:650;letter-spacing:-.02em}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{padding-top:clamp(28px,5vw,72px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
+.seasons{display:inline-flex;gap:2px;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:999px;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-bottom:22px}
+.sea{font:inherit;font-weight:500;font-size:14px;color:var(--mute);background:none;border:0;border-radius:999px;padding:0 14px;min-height:36px;cursor:pointer;white-space:nowrap;flex:none}
+.sea[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0000001a,0 0 0 1px var(--line)}
+.sea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kick{display:inline-flex;align-items:center;gap:8px;color:var(--pkd);font-weight:600;font-size:14px}
+.kick:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
+h1{font-size:clamp(36px,5.6vw,56px);line-height:1.03;margin:10px 0 14px;text-wrap:balance;font-weight:700;letter-spacing:-.035em}
+.lead{font-size:17px;max-width:32em;margin:0 0 22px;color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:28px}
+.stat{display:flex;flex-direction:column;font-size:13px;color:var(--mute);white-space:nowrap}
+.stat b{font-size:26px;font-weight:650;color:var(--ink);letter-spacing:-.02em;line-height:1.2}
+.week{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 18px 16px;box-shadow:0 1px 2px #0000000a,0 12px 32px -12px #00000014}
+.week h2{font-size:14px;margin:0 4px 14px;color:var(--mute);font-weight:500;letter-spacing:0}
+.cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;min-height:220px}
+.col{all:unset;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;border-radius:12px;padding:8px 6px 0;transition:background .2s}
+.col:hover{background:var(--soft)}.col[aria-pressed=true]{background:var(--accs)}
+.col:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tile{height:9px;border-radius:3px}
+.col .n{color:var(--ink);text-align:center;font-size:16px;font-weight:600;margin-top:8px}
+.col .d{color:var(--mute);text-align:center;font-size:13px;padding-bottom:8px}
+.col[aria-pressed=true] .d{color:var(--pkd);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 4px 0;color:var(--mute);font-size:13px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(5vw,16px)}
+.search{flex:1 1 220px;position:relative}
+.search input{width:100%;font:inherit;font-size:16px;padding:10px 14px 10px 38px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px;transition:border-color .2s,box-shadow .2s}
+.search input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px var(--accs)}
+.search svg{position:absolute;left:13px;top:50%;translate:0 -50%;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-weight:500;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:background .15s}
+.chip:hover{background:var(--soft)}
+.chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{width:8px;height:8px;border-radius:50%}
+.info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:20px}
+.info h2{font-size:clamp(22px,2.6vw,28px);margin:0}
+.info p{margin:0;color:var(--mute);font-size:14px}
+.clear{font:inherit;font-size:14px;font-weight:600;color:var(--pkd);background:none;border:0;cursor:pointer;min-height:44px;padding:0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s;animation:up .35s ease both}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px #0000002e}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.card{animation:none;transition:none}.card:hover{transform:none}.col{transition:none}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.stamp{display:flex;align-items:baseline;gap:6px;line-height:1.2}
+.stamp b{font-size:17px;font-weight:650}
+.stamp span{font-size:12px;color:var(--mute)}
+.tag{background:var(--soft);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.tag.new{background:var(--acc);color:#fff}
+.body{padding:18px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-size:18px;line-height:1.25;margin:0;text-wrap:balance}
+.orig{color:var(--mute);font-size:13px;margin-top:-4px}
+.syn{margin:0;font-size:15px;line-height:1.55;color:light-dark(#2b2b30,#d4d4d8)}
+.meta{color:var(--mute);font-size:13px}
+.poster{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--pkd);text-decoration:none;min-height:28px;border-bottom:1px solid transparent}
+.poster:hover{border-bottom-color:currentColor}.poster:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.where{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.where small{width:100%;font-size:12px;font-weight:500;color:var(--mute)}
+.svc{display:inline-flex;align-items:center;gap:7px;color:var(--ink);background:var(--soft);border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:13px;border-radius:999px;padding:0 12px;min-height:36px;white-space:nowrap;transition:background .15s}
+.svc:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.svc:hover{background:var(--card)}.svc:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.svc em{font-style:normal;font-weight:400;color:var(--mute)}
+.dub{display:inline-flex;align-items:center;min-height:28px;font-size:12px;font-weight:600;color:var(--pkd);background:var(--accs);border-radius:999px;padding:0 10px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;border:1px dashed var(--line);border-radius:18px;color:var(--mute)}
+.more{border-top:1px solid var(--line)}
+.cont{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;padding:0;margin:16px 0 0;list-style:none}
+.cont li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:500}
+.cont li span{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.note{color:var(--mute);font-size:14px;max-width:70ch}
+footer{border-top:1px solid var(--line)}
+footer h2{font-size:18px;margin:0 0 6px}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cols{min-height:170px;gap:2px}.col{padding:6px 3px 0}.col .n{font-size:14px}.tile{height:7px}.bar{position:static}.stats{gap:20px}}
+</style>
+</head>
+<body>
+<header class="hero band">
+  <div class="wrap hgrid">
+    <div>
+      <div class="seasons" id="seasons" aria-label="Escolher temporada"></div>
+      <span class="kick" id="kick"></span>
+      <h1>Os animes da temporada</h1>
+      <p class="lead">Estreias e continuações de <span id="per"></span>, com sinopse e o streaming que exibe cada uma aqui. Toque num dia da semana para ver só o que estreou nele.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="week" aria-label="Estreias por dia da semana">
+      <h2>Semana de estreias</h2>
+      <div class="cols" id="cols"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+</header>
+
+<nav class="bar" aria-label="Filtros">
+  <div class="wrap">
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Buscar anime, estúdio ou gênero" aria-label="Buscar"></label>
+    <div class="chips" id="svcChips"></div>
+    <div class="chips">
+      <button class="chip" id="fNew" aria-pressed="false">Só novos</button>
+      <button class="chip" id="fDub" aria-pressed="false">Com dublagem</button>
+    </div>
+  </div>
+</nav>
+
+<main class="band">
+  <div class="wrap">
+    <div class="info"><h2 id="count"></h2><p id="hint"></p></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</main>
+
+<section class="band more" id="contBox">
+  <div class="wrap">
+    <h2 style="font-size:22px;margin:0">Continuam da temporada passada</h2>
+    <p class="note" style="margin:6px 0 0">Seguem com episódios semanais na Crunchyroll.</p>
+    <ul class="cont" id="cont"></ul>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Sobre os dados</h2>
+    <p class="note">Lista desta temporada montada em <span id="em"></span> a partir dos calendários oficiais divulgados pela Crunchyroll Brasil e da imprensa (O Vício, Omelete, Critical Hits, Gizmodo, Final Weapon). As datas são da estreia no streaming. Catálogos mudam por região: na dúvida, confirme no app. Dublagem marcada só quando foi anunciada. Os botões de streaming abrem a busca do serviço com o nome do anime, e “Ver pôster oficial” abre a busca do anime no MyAnimeList.<span id="nota"></span></p>
+  </div>
+</footer>
+
+<script>
+{
+const SV={
+ cr:{n:"Crunchyroll",c:"var(--cr)",u:"https://www.crunchyroll.com/pt-br/search?q="},
+ nf:{n:"Netflix",c:"var(--nf)",u:"https://www.netflix.com/search?q="},
+ pv:{n:"Prime Video",c:"var(--pv)",u:"https://www.primevideo.com/search?phrase="},
+ dp:{n:"Disney+",c:"var(--dp)",u:"https://www.disneyplus.com/pt-br/search?q="}};
+// t: título | o: título original/inglês | d: estreia | st: estúdio | g: gêneros | s: sinopse | w: [serviço, observação] | n: novo | dub
+// Cada temporada nova entra aqui como mais uma chave (ex.: "jan-2027"). A mais recente fica por último.
+const SEASONS={
+"jan-2026":{nome:"Janeiro 2026",per:"janeiro a março de 2026",em:"1º de dezembro de 2026",past:1,list:[
+{t:"Jujutsu Kaisen – 3ª temporada",o:"Jujutsu Kaisen: Shimetsu Kaiyuu",d:"2026-01-08",st:"MAPPA",g:"Ação, Sobrenatural, Shonen",s:"Começa o Jogo do Abate: Yuji e os aliados são levados ao limite em batalhas entre feiticeiros antigos e novos espalhados pelo Japão.",w:[["cr"]]},
+{t:"Frieren e a Jornada Para o Além – 2ª temporada",o:"Sousou no Frieren",d:"2026-01-16",st:"Madhouse",g:"Fantasia, Aventura, Drama",s:"Frieren, Fern e Stark seguem rumo ao norte, em direção a Aureole. A elfa precisa encarar laços do passado e ameaças crescentes dentro do novo grupo.",w:[["cr"]]},
+{t:"Oshi no Ko – 3ª temporada",o:"Oshi no Ko",d:"2026-01-14",st:"Doga Kobo",g:"Drama, Mistério, Idols",s:"O B-Komachi está perto da grande chance, enquanto Ruby continua atrás da verdade sobre a morte da mãe.",w:[["cr"]]},
+{t:"Fire Force – 3ª temporada (parte 2)",o:"Enen no Shouboutai",d:"2026-01-09",st:"David Production",g:"Ação, Sobrenatural",s:"Na reta final da série, Shinra e a 8ª Brigada precisam impedir um último incêndio capaz de destruir o mundo.",w:[["cr"]]},
+{t:"Hell's Paradise – 2ª temporada",o:"Jigokuraku",d:"2026-01-11",st:"MAPPA",g:"Ação, Fantasia sombria",s:"Gabimaru retoma a busca pelo elixir da vida eterna para escapar da ilha antes que uma guerra celestial comece.",w:[["cr"]]},
+{t:"Golden Kamuy – temporada final",o:"Golden Kamuy",d:"2026-01-05",g:"Aventura, Histórico, Ação",s:"A quinta e última temporada adapta o arco final do mangá e encerra a caçada ao ouro escondido em Hokkaido.",w:[["cr"]]},
+{t:"My Hero Academia: Vigilantes – 2ª temporada",o:"Vigilante: Boku no Hero Academia Illegals",d:"2026-01-05",g:"Ação, Super-heróis",s:"Koichi e os vigilantes que agem sem licença enfrentam ameaças maiores e as batalhas mais difíceis até agora.",w:[["cr"]]},
+{t:"Trigun Stargaze",o:"TRIGUN STARGAZE",d:"2026-01-10",st:"Orange",g:"Ficção científica, Faroeste, Ação",s:"A nova adaptação do mangá de Yasuhiro Nightow chega à fase final, com Vash encarando a organização de Millions Knives num momento decisivo.",w:[["cr"]]},
+{t:"Fate/strange Fake",o:"Fate/strange Fake",d:"2026-01-03",st:"A-1 Pictures",g:"Ação, Fantasia",s:"Depois do prólogo e de um episódio especial, a série ganha exibição regular: uma Guerra do Santo Graal distorcida, cheia de regras quebradas, numa cidade americana.",w:[["cr"]]},
+{t:"Sentenced to Be a Hero",o:"Yuusha Kei ni Shosu",d:"2026-01-03",g:"Fantasia sombria, Ação",n:1,s:"Condenado por matar uma deusa, um homem é punido com o serviço eterno de “herói”, obrigado a lutar contra hordas de inimigos e reviver sempre que morre.",w:[["cr"]]},
+{t:"Medalist – 2ª temporada",o:"Medalist",d:"2026-01-04",st:"ENGI",g:"Esporte, Patinação artística",s:"A pequena Inori continua perseguindo o sonho de brilhar na patinação artística ao lado do técnico Tsukasa.",w:[["dp"]]},
+{t:"O Incidente de Darwin",o:"Darwin Jihen",d:"2026-01-06",g:"Suspense, Ficção científica",n:1,s:"Charlie, um “humanzé” — meio humano, meio chimpanzé — de inteligência e força enormes, vira alvo de um grupo terrorista e luta por si e por quem ama.",w:[["pv"]]},
+{t:"Pelo Prisma do Amor",o:"Koi wa Prism no Mukou ni",d:"2026-01-15",g:"Romance, Histórico, Drama",n:1,s:"Na Londres do começo do século 20, uma jovem japonesa entra numa escola de arte. A rivalidade com um colega talentoso vira romance.",w:[["nf"]]}
+]},
+"abr-2026":{nome:"Abril 2026",per:"abril a junho de 2026",em:"1º de dezembro de 2026",past:1,list:[
+{t:"One Piece – Arco de Elbaf",o:"One Piece",d:"2026-04-05",st:"Toei Animation",g:"Aventura, Ação, Shonen",s:"Depois de seis meses de pausa, os Chapéus de Palha chegam à Terra dos Gigantes. O anime passa a ter exibição por temporada, com até 26 episódios por ano.",w:[["cr","dom."],["nf","a partir de 11/abr"]]},
+{t:"Re:Zero – 4ª temporada",o:"Re:ZERO -Starting Life in Another World-",d:"2026-04-08",st:"White Fox",g:"Fantasia, Suspense, Isekai",s:"No Arco da Perda, Subaru atravessa um deserto mortal até a Torre de Vigia de Plêiades em busca do Sábio, para salvar os aliados. Shaula e o espadachim Reid Astrea entram na história.",w:[["cr"]]},
+{t:"Daemons of the Shadow Realm",o:"Yomi no Tsugai",d:"2026-04-04",st:"Bones",g:"Ação, Fantasia",n:1,s:"Da autora de Fullmetal Alchemist: os gêmeos Yuru e Asa, separados como o dia e a noite, controlam entidades sobrenaturais chamadas Tsugai — e isso pode mudar o destino do mundo.",w:[["cr"]]},
+{t:"Witch Hat Atelier",o:"Tongari Boushi no Atelier",d:"2026-04-06",st:"BUG FILMS",g:"Fantasia, Aventura",n:1,s:"Coco sonha em ser bruxa, mas só quem nasce com magia pode. Ao conhecer o bruxo Qifrey, ela descobre o segredo da magia e vira aprendiz no ateliê dele.",w:[["cr"]]},
+{t:"Liar Game",o:"Liar Game",d:"2026-04-06",st:"Madhouse",g:"Suspense, Psicológico",n:1,s:"A honesta Nao Kanzaki cai num torneio em que se ganha fortunas enganando os outros e se alia ao vigarista Shinichi Akiyama para sobreviver a traições e jogos mentais.",w:[["cr"]]},
+{t:"Dorohedoro – 2ª temporada",o:"Dorohedoro",d:"2026-04-01",st:"MAPPA",g:"Fantasia sombria, Ação, Comédia",s:"Seis anos depois, Caiman continua atrás da própria identidade ao lado de Nikaido, decidido a achar o feiticeiro que lhe deu uma cabeça de lagarto e roubou suas memórias.",w:[["cr"],["nf"]]},
+{t:"That Time I Got Reincarnated as a Slime – 4ª temporada",o:"Tensei shitara Slime Datta Ken",d:"2026-04-04",st:"8bit",g:"Fantasia, Isekai",s:"O Rei Demônio Rimuru está perto de realizar o sonho de uma aliança entre humanos e monstros.",w:[["cr"]]},
+{t:"Dr. Stone Science Future – parte 3",o:"Dr. STONE SCIENCE FUTURE",d:"2026-04-02",st:"TMS Entertainment",g:"Ficção científica, Aventura",s:"A parte final da série: o Reino da Ciência põe em prática o plano de chegar à Lua para salvar a humanidade.",w:[["cr"]]},
+{t:"Marriagetoxin",o:"Marriagetoxin",d:"2026-05-17",st:"BONES FILM",g:"Ação, Comédia, Romance",n:1,s:"Hikaru Gero, assassino de elite especialista em venenos, pede a golpista de casamentos Kinosaki em casamento para livrar a irmã de um matrimônio forçado.",w:[["nf","chegou em 17/mai"]]},
+{t:"Hokuto no Ken",o:"Fist of the North Star",d:"2026-04-10",g:"Ação, Pós-apocalíptico, Artes marciais",s:"Nova adaptação pelos 40 anos do mangá: num mundo devastado, Kenshiro, herdeiro do Hokuto Shinken, procura Shin, que sequestrou sua noiva Yuria, e protege os oprimidos com os punhos.",w:[["pv"]]},
+{t:"Dente-de-Leão",o:"Dandelion",d:"2026-04-16",g:"Comédia, Sobrenatural",n:1,s:"Do autor de Gintama, em 7 episódios: os anjos Tetsuo Tanba e Misaki Kurogane encontram almas presas à Terra para dar a elas o descanso eterno.",w:[["nf"]]},
+{t:"Parede de Gelo",o:"Koori no Jouheki",d:"2026-04-02",st:"Studio KAI",g:"Romance, Escolar",n:1,s:"Quatro jovens com vidas escolares peculiares têm as histórias entrelaçadas quando Minato Amamiya tenta se aproximar da introvertida Koyuki Hikawa.",w:[["nf"]]},
+{t:"Força, Nakamura!!",o:"Ganbare! Nakamura-kun!!",d:"2026-04-01",st:"Drive",g:"Comédia, Romance, BL",n:1,s:"O tímido Nakamura é secretamente apaixonado pelo colega Hirose, mas não consegue nem cumprimentá-lo — então bola um plano para se aproximar.",w:[["cr"]]},
+{t:"The Drops of God",o:"Kami no Shizuku",d:"2026-04-10",st:"Satelight",g:"Drama, Gastronomia",n:1,s:"Após a morte de um famoso especialista em vinhos, o filho e o filho adotivo disputam uma adega bilionária: vence quem identificar os “Doze Apóstolos” e o melhor vinho da coleção.",w:[["cr"]]},
+{t:"Agents of the Four Seasons: Dance of Spring",o:"Shiki Daidaiko",d:"2026-03-28",st:"WIT Studio",g:"Fantasia, Drama",n:1,s:"Num mundo em que agentes mantêm o ciclo das estações, a Agente da Primavera, Hinagiku, sumiu há dez anos levando a estação das flores. Agora ela volta para restaurar o equilíbrio.",w:[["cr"]]},
+{t:"Welcome to Demon School! Iruma-kun – 4ª temporada",o:"Mairimashita! Iruma-kun",d:"2026-04-04",st:"Bandai Namco Pictures",g:"Comédia, Fantasia, Escolar",s:"Iruma e a turma dos desajustados precisam se apresentar para conquistar uma boa colocação no Festival de Música da escola de demônios.",w:[["cr"]]},
+{t:"MAO",o:"MAO",d:"2026-04-04",st:"Sunrise",g:"Fantasia, Mistério",n:1,s:"Da autora de Inuyasha: Nanoka sobrevive a um acidente que matou os pais e descobre uma passagem para outro mundo, onde o onmyouji Mao investiga uma maldição em forma de gato-demônio.",w:[]}
+]},
+"jul-2026":{nome:"Julho 2026",per:"julho a setembro de 2026",em:"1º de dezembro de 2026",past:1,list:[
+{t:"Mushoku Tensei – 3ª temporada",o:"Mushoku Tensei: Jobless Reincarnation",d:"2026-07-04",st:"Studio Bind",g:"Fantasia, Isekai, Drama",s:"Um homem de 34 anos que fracassou na vida renasce como Rudeus num mundo mágico, com as memórias intactas, decidido a viver a vida que nunca teve.",w:[["cr"]]},
+{t:"One Piece Heroines",o:"ONE PIECE HEROINES",d:"2026-07-05",g:"Comédia, Aventura",n:1,s:"Spin-off focado nas heroínas: Nami tenta devolver sapatos que não serviram, e o estilista da loja propõe fazer um par novo se ela desfilar no próximo show dele.",w:[["cr"]]},
+{t:"The Ghost in the Shell",o:"The Ghost in the Shell",d:"2026-07-07",st:"Science SARU",g:"Ficção científica, Cyberpunk",n:1,s:"No Japão de 2029, a ciborgue Motoko Kusanagi lidera uma unidade de elite que quer atacar ameaças antes que aconteçam — e o Ministério do Interior recruta a equipe.",w:[["pv"]]},
+{t:"Jaadugar: A Witch in Mongolia",o:"Jaadugar",d:"2026-07-04",st:"Science SARU",g:"Histórico, Fantasia",n:1,s:"No século 13, Sitara, órfã vendida como escrava, é acolhida por uma família de estudiosos e se apaixona pelo conhecimento, enquanto o Império Mongol de Gengis Khan se expande.",w:[["cr"]]},
+{t:"Black Torch",o:"BLACK TORCH",d:"2026-07-04",g:"Ação, Sobrenatural",n:1,s:"Jiro, descendente de ninjas que fala com animais, salva um gato ferido que é na verdade uma estrela amaldiçoada lendária, e entra numa divisão secreta que combate mononokes.",w:[["cr"]]},
+{t:"Tomb Raider King",o:"Tomb Raider King",d:"2026-07-09",st:"Studio EEK",g:"Ação, Fantasia",n:1,s:"Traído pelo patrão, o saqueador de tumbas Jooheon Suh acorda 15 anos no passado, antes de as tumbas misteriosas surgirem, e planeja vingança usando o que sabe do futuro.",w:[["cr"]]},
+{t:"A Luz do Futuro",o:"",d:"2026-07-05",st:"Kyoto Animation",g:"Drama, Steampunk",n:1,s:"Numa Kyoto alternativa do começo do século 20, movida a vapor, dois jovens marcados pelo luto investigam um catálogo elétrico que mostra vislumbres do futuro.",w:[["nf"]]},
+{t:"Chainsmoker Cat",o:"",d:"2026-07-03",g:"Comédia",n:1,s:"Yani, uma garota-gato viciada em cigarro, atrasa o aluguel e perde empregos; amigos e irmã tentam ajudar, mas os jeitos dela de apagar o cigarro só arrumam mais problemas.",w:[["nf"]]},
+{t:"Bleach: Guerra Sangrenta dos Mil Anos – A Calamidade",o:"Bleach: Thousand-Year Blood War",d:"2026-07-25",st:"Pierrot",g:"Ação, Sobrenatural, Shonen",s:"A Guarda Real enfrenta Yhwach no Palácio Real e o Rei das Almas cai; os Gotei 13 e os Quincy sobreviventes atacam o palácio dominado pelo Wandenreich.",w:[["dp","data no Brasil não confirmada"]]},
+{t:"The Elusive Samurai – 2ª temporada",o:"Nige Jouzu no Wakagimi",d:"2026-07-17",st:"CloverWorks",g:"Histórico, Ação",s:"Em 1333, depois da queda do xogunato de Kamakura, o herdeiro legítimo Hojo Tokiyuki foge com um sacerdote xintoísta e trama para recuperar o que é seu.",w:[["cr"]]},
+{t:"Hana-Kimi – 2ª parte",o:"Hanazakari no Kimitachi e",d:"2026-07-02",g:"Comédia romântica, Escolar",s:"Mizuki se disfarça de garoto para estudar num internato masculino e ficar perto do ídolo Sano — que descobre o segredo e guarda para si, enquanto Nakatsu se apaixona por ela.",w:[["cr"]]},
+{t:"Skeleton Knight in Another World – 2ª temporada",o:"Gaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu",d:"2026-07-04",g:"Fantasia, Isekai",s:"Arc, preso no corpo de cavaleiro-esqueleto do seu jogo favorito, enfrenta o conde Hilk para libertar elfos e homens-fera oprimidos, enquanto busca uma cura.",w:[["cr"]]},
+{t:"Clevatess – 2ª temporada",o:"Clevatess",d:"2026-07-08",g:"Fantasia sombria",s:"Um Lorde das Feras Sombrias revive um herói que ele mesmo matou e adota um bebê humano órfão; o trio improvável parte para salvar um mundo à beira do fim.",w:[["cr"]]},
+{t:"You and I Are Polar Opposites – 2ª temporada",o:"Seihantai na Kimi to Boku",d:"2026-07-05",g:"Romance, Escolar",s:"A extrovertida Suzuki gosta do quieto e reservado Tani, e tenta vencer a própria timidez para se declarar.",w:[["cr"]]}
+]},
+"out-2026":{nome:"Outubro 2026",per:"outubro a dezembro de 2026",em:"1º de dezembro de 2026",list:[
+{t:"Diários de uma Apotecária – 3ª temporada",o:"Kusuriya no Hitorigoto",d:"2026-10-02",st:"OLM",g:"Mistério, Drama histórico",s:"Depois da rebelião, Maomao volta ao trabalho na farmácia do palácio enquanto ela e Jinshi tentam reconstruir a rotina. Em meio a uma época de fome, boatos sobre uma “donzela de ferro imortal” a puxam para um novo mistério.",w:[["cr"]],dub:1},
+{t:"Black Clover – 2ª temporada",o:"Black Clover",d:"2026-10-03",st:"Pierrot",g:"Ação, Fantasia, Shonen",s:"Cinco anos depois do fim da primeira temporada, Asta e os Cavaleiros Mágicos invadem o Reino de Spade para resgatar os capitães capturados pela Tríade Sombria.",w:[["cr"]],dub:1},
+{t:"Aoashi – 2ª temporada",o:"Ao Ashi",d:"2026-10-04",g:"Esporte, Futebol",s:"Ashito Aoi finalmente sobe para o time A do Tokyo City Esperion e passa a enfrentar a elite do futebol sub-18 do Japão.",w:[["cr"]],dub:1},
+{t:"Tougen Anki – Arco das Cataratas de Nikko Kegon",o:"Tougen Anki 2nd Season",d:"2026-10-02",g:"Ação, Sobrenatural",s:"Shiki descobre que tem sangue de oni e é arrastado para a guerra secreta entre os demônios e os Momotaro, humanos com poderes. Na 2ª temporada, a trama segue para Nikko e fica mais sombria.",w:[["cr"],["nf"]]},
+{t:"Dragon Ball Super: Beerus",o:"Dragon Ball Super: Beerus",d:"2026-10-11",st:"Toei Animation",g:"Ação, Aventura",s:"Versão refeita e aprimorada do começo de Dragon Ball Super: Goku encara Beerus, o Deus da Destruição, e depois o retorno de Freeza e o Torneio do Universo 6. São 19 episódios, até fevereiro de 2027.",w:[["cr","dom."],["nf","sáb., 6 dias depois"]]},
+{t:"Tokyo Revengers: Guerra dos Três Titãs",o:"Tokyo Revengers: War of the Three Titans Arc",d:"2026-10-02",st:"LIDEN FILMS",g:"Ação, Viagem no tempo, Gangues",s:"Takemichi revela a Mikey o segredo das viagens no tempo, e uma decisão drástica do líder inaugura a era dos Três Titãs: Brahman, Rokuhara Tandai e Kanto Manji em rota de colisão. É a penúltima parte da história.",w:[["dp"]]},
+{t:"Tank Chair",o:"Sensha Isu: Tank Chair",d:"2026-10-04",st:"Polygon Pictures",g:"Ação, Ficção científica",n:1,s:"Nagi Taira era o assassino mais letal do mundo até levar um tiro protegendo a irmã, Shizuka, e ficar inconsciente. Agora ela o leva numa cadeira de rodas armada para contratos mortais, na esperança de despertá-lo.",w:[["pv"]],dub:1},
+{t:"Cyberpunk: Mercenários – 2ª temporada",o:"Cyberpunk: Edgerunners 2",d:"2026-10-20",st:"Trigger",g:"Ficção científica, Ação",s:"Sem David Martinez, uma nova equipe de mercenários se envolve em trabalhos perigosos e interligados em Night City, o mesmo mundo de Cyberpunk 2077. São 10 episódios.",w:[["nf"]]},
+{t:"Fool Night",o:"Fool Night",d:"2026-11-26",st:"Sunrise + SHAFT",g:"Drama, Ficção científica",n:1,s:"Num mundo mergulhado em escuridão permanente, pessoas podem se submeter a uma operação para virar plantas em troca de uma pensão. Dois amigos de infância se reencontram nesse cenário sombrio.",w:[["nf"]]},
+{t:"Steel Ball Run – JoJo's Bizarre Adventure (2º estágio)",o:"Steel Ball Run",d:"2026-09-25",st:"David Production",g:"Aventura, Ação",s:"No fim do século 19, Johnny Joestar e Gyro Zeppeli entram na primeira corrida a cavalo que atravessa a América do Norte, disputando um prêmio milionário contra competidores com poderes.",w:[["nf","episódios semanais"]]},
+{t:"Blue Box – 2ª temporada",o:"Ao no Hako",d:"2026-10-04",g:"Romance, Esporte",s:"O romance entre Taiki, promessa do badminton, e Chinatsu, estrela do basquete, se aprofunda enquanto os dois enfrentam novos desafios nas quadras e fora delas.",w:[["nf"]]},
+{t:"Ranma 1/2 – 3ª temporada",o:"Ranma ½",d:"2026-10-03",st:"MAPPA",g:"Comédia, Romance, Artes marciais",s:"No remake, Ranma Saotome vira garota ao ser molhado com água fria e está prometido a Akane Tendo. Na nova temporada, a disputa com os pretendentes rivais fica ainda mais caótica.",w:[["nf"]]},
+{t:"Parede de Gelo – 2ª temporada",o:"Koori no Jouheki",d:"2026-10-01",g:"Romance, Escolar",s:"Koyuki Hikawa e os amigos Miki, Minato e Yota continuam saindo da própria casca e lidando com as inseguranças da adolescência.",w:[["nf"]]},
+{t:"Meu Casamento Feliz – episódios especiais",o:"Watashi no Shiawase na Kekkon",d:"2026-10-25",g:"Romance, Fantasia",s:"Três episódios após a 2ª temporada: Miyo e Kiyoka se preparam para o casamento, mas forças sobrenaturais e problemas de família atrapalham a vida a dois.",w:[["nf"]]},
+{t:"Snowball Earth",o:"Snowball Earth",d:"2026-10-04",g:"Ficção científica, Mecha",n:1,s:"O piloto Tetsuo acorda depois de oito anos em sono criogênico e encontra a Terra inteira coberta de gelo. 13 episódios; a 2ª temporada já foi confirmada.",w:[["nf"]]},
+{t:"Rooster Fighter",o:"Niwatori Fighter",d:"2026-10-10",g:"Ação, Comédia",n:1,s:"Um galo comum, de briga e sem medo de nada, enfrenta monstros gigantes que surgem a partir do ódio humano.",w:[["nf"]]},
+{t:"Casamento dos Vaga-lumes",o:"Firefly Wedding",d:"2026-10-09",st:"david production",g:"Romance, Suspense, Histórico",n:1,s:"Uma jovem nobre de saúde frágil, com pouco tempo de vida, se casa por conveniência com o assassino obsessivo que a sequestrou. Aos poucos, a relação tumultuada se torna verdadeira.",w:[["cr"]]},
+{t:"Psyren",o:"PSYREN",d:"2026-10-05",st:"Satelight",g:"Ação, Mistério, Sobrenatural",n:1,s:"O delinquente Ageha atende um telefone público misterioso, recebe um cartão e é levado a Psyren, um jogo mortal, enquanto procura uma amiga de infância desaparecida.",w:[["cr"]]},
+{t:"Overgeared",o:"Overgeared",d:"2026-09-27",st:"J.C.STAFF",g:"Ação, Fantasia, Game",n:1,s:"Grid, um perdedor endividado, herda num jogo de realidade virtual a classe de um ferreiro lendário e vira o jogador mais importante do mundo.",w:[["cr"]]},
+{t:"Magic Knight Rayearth",o:"Mahou Kishi Rayearth",d:"2026-10-07",st:"E&H Production",g:"Fantasia, Isekai, Mahou shoujo",n:1,s:"Remake do clássico das CLAMP: três estudantes são levadas a outro mundo para salvar a princesa e o reino como Guerreiras Mágicas.",w:[["cr"]]},
+{t:"The Vermilion Mask",o:"The Vermilion Mask",d:"2026-10-10",st:"100studio",g:"Ação, Fantasia",n:1,s:"Um aprendiz de mascareiro jura destruir todas as máscaras com poderes criadas pelo falecido mestre, para evitar que se repita a tragédia que matou seus amigos.",w:[["cr"]]},
+{t:"Dark Machine The Animation",o:"DARK MACHINE THE ANIMATION",d:"2026-10-13",st:"Production +h.",g:"Mecha, Ação, eSports",n:1,s:"Ajima, o melhor jogador de um eSport com impacto real na economia, usa seu mecha gigante para proteger uma garota misteriosa dos próprios subordinados.",w:[["cr"]]},
+{t:"Vertex Force",o:"VERTEX FORCE",d:"2026-10-03",st:"SMDE",g:"Ação, Ficção científica",n:1,s:"Numa família que usa o misterioso poder dos “Engines”, um garoto que não herdou o dom da irmã precisa enfrentar inimigos que ameaçam o mundo.",w:[["cr"]]},
+{t:"Hotel Inhumans – 2ª temporada",o:"HOTEL INHUMANS",d:"2026-10-04",st:"Bridge / AISLE",g:"Ação, Suspense",s:"Dois concierges atendem a qualquer pedido dos hóspedes de um hotel para assassinos — inclusive sumir com as provas.",w:[["cr"]]},
+{t:"The Detective Is Already Dead – 2ª temporada",o:"Tantei wa Mou, Shindeiru.",d:"2026-10-07",st:"ENGI",g:"Mistério, Ação",s:"Kimihiko encara um novo caso ligado à sua falecida parceira, a detetive Siesta.",w:[["cr"]],dub:1},
+{t:"A Returner's Magic Should Be Special – 2ª temporada",o:"Kikansha no Mahou wa Tokubetsu desu",d:"2026-10-07",st:"Arvo Animation",g:"Fantasia, Ação",s:"Um mago volta 13 anos no tempo, para os dias de escola, com a missão de evitar a destruição da humanidade.",w:[["cr"]],dub:1},
+{t:"The World's Strongest Witch",o:"The World's Strongest Witch",d:"2026-10-07",st:"Bridge / AISLE",g:"Fantasia, Aventura",n:1,s:"A bruxa Lorna viaja até uma cidade portuária à beira da destruição.",w:[["cr"]]},
+{t:"Sasaki and Peeps – 2ª temporada",o:"Sasaki to Pii-chan",d:"2026-10-07",st:"SILVER LINK.",g:"Fantasia, Comédia",s:"O passarinho de estimação de um assalariado de meia-idade é, na verdade, um mago poderoso de outro mundo — e a vida dupla de Sasaki só se complica.",w:[["cr"]]},
+{t:"A Tale of the Secret Saint",o:"Tensei Shita Daiseijo wa, Seijo de Aru Koto wo Hitakakusu",d:"2026-10-03",st:"Felix Film",g:"Fantasia, Isekai",n:1,s:"Uma jovem cavaleira recupera as memórias da vida passada como Santa lendária — e com elas voltam os inimigos que a mataram.",w:[["cr"]]},
+{t:"Magical Explorer",o:"Magical Explorer",d:"2026-10-03",st:"WHITE FOX",g:"Fantasia, Isekai, Comédia",n:1,s:"Um homem renasce como personagem secundário de um jogo adulto de fantasia e decide usar o que sabe do jogo para se tornar o mais forte.",w:[["cr"]]},
+{t:"Romelia War Chronicle",o:"Romelia Senki",d:"2026-10-03",st:"Atra",g:"Fantasia, Guerra",n:1,s:"Rejeitada pelo noivo, uma nobre ergue um exército próprio para reconstruir uma província arruinada.",w:[["cr"]]},
+{t:"#I'm Looking For a Zombie",o:"#Zombie Sagashitemasu",d:"2026-10-03",st:"Studio Comet",g:"Terror, Aventura",n:1,s:"Uma garota procura o pai desaparecido numa cidade devastada por zumbis.",w:[["cr"]]},
+{t:"Uncle's Obsession with Cute Things",o:"Uncle's Obsession with Cute Things",d:"2026-10-04",st:"LIDEN FILMS",g:"Comédia, Slice of life",n:1,s:"Um chefe respeitado e durão esconde sua paixão por coisas fofas, até que um encontro ameaça expor essa vida dupla.",w:[["cr"]]},
+{t:"Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé",o:"",d:"2026-10-04",st:"Jumondou",g:"Romance, Fantasia",n:1,s:"Uma vilã de romance fadada à ruína, tímida até demais, aceita uma aposta arriscada envolvendo o noivo ardiloso.",w:[["cr"]]},
+{t:"Reborn as a Space Mercenary",o:"Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship!",d:"2026-10-04",st:"A-CAT",g:"Ficção científica, Isekai",n:1,s:"Um homem acorda dentro de um jogo de ficção científica, no comando da nave estelar mais poderosa, e vira mercenário espacial.",w:[["cr"]]},
+{t:"Hello, I am a Witch and my Crush Wants me to Make a Love Potion!",o:"",d:"2026-10-05",st:"Diomedéa",g:"Romance, Fantasia, Comédia",n:1,s:"Uma bruxa recebe a encomenda de uma poção do amor justamente do cavaleiro por quem é secretamente apaixonada.",w:[["cr"]]},
+{t:"So What's Wrong with Getting Reborn as a Goblin?",o:"",d:"2026-10-05",st:"BAKKKA",g:"Fantasia, Isekai",n:1,s:"Um assalariado renasce como goblin e ganha uma habilidade que torna leais a ele os inimigos que derrota.",w:[["cr"]]},
+{t:"The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",o:"",d:"2026-10-06",st:"P.A. Works",g:"Fantasia, Aventura",n:1,s:"Expulso do grupo, um mago que dava poderes aos outros recupera a própria magia e vira aventureiro ao lado de outros excluídos.",w:[["cr"]]},
+{t:"The Iceblade Sorcerer Shall Rule the World II",o:"Hyouken no Majutsushi ga Sekai wo Suberu",d:"2026-10-08",st:"CLOUDHEARTS",g:"Fantasia, Ação, Escolar",s:"A escola de Ray White entra numa competição entre academias rivais de feitiçaria.",w:[["cr"]]},
+{t:"Paw & Palaces",o:"Paw & Palaces",d:"2026-10-10",st:"Colored Pencil Animation",g:"Comédia, Histórico",n:1,s:"Seis gatos imperiais protegem relíquias culturais da Cidade Proibida, em Pequim.",w:[["cr"]]},
+{t:"Ace of the Diamond act II – 2ª temporada (parte 2)",o:"Diamond no Ace act II",d:"2026-10-11",g:"Esporte, Beisebol",s:"O time de beisebol do Seido parte para o torneio de primavera em Koshien.",w:[["cr"]]},
+{t:"Chitose Is in the Ramune Bottle – 2ª parte",o:"Chitose-kun wa Ramune Bin no Naka",d:"2026-10-13",st:"feel.",g:"Romance, Escolar",s:"Saku Chitose, o garoto mais popular da escola, tenta ajudar um colega recluso a voltar às aulas.",w:[["cr"]]},
+{t:"Dreamland",o:"Dreamland",d:"2026-10-16",st:"Ellipse & La Chouette Compagnie",g:"Fantasia, Aventura",n:1,s:"Baseado num mangá francês: um garoto com pavor de fogo supera a fobia e vira Viajante numa dimensão dos sonhos.",w:[["cr"]]},
+{t:"The Prince of Tennis II U-17 World Cup: Final Member Selection Match",o:"",d:"2026-09-30",st:"M.S.C",g:"Esporte, Tênis",s:"Os jogadores disputam as vagas no time que vai enfrentar a Espanha na final da Copa do Mundo sub-17.",w:[["cr"]]},
+{t:"As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World – 3ª temporada",o:"",d:"2026-09-27",g:"Fantasia, Isekai, Estratégia",s:"Ars, um nobre menor, usa a habilidade de Avaliação para recrutar talentos escondidos e fazer crescer seu pequeno domínio.",w:[["cr"]]},
+{t:"A Wild Last Boss Appeared! – 2ª temporada",o:"Yasei no Last Boss ga Arawareta!",d:"2026-09-26",st:"WAO World",g:"Fantasia, Isekai",s:"Um jogador de MMO desperta no corpo da temida tirana que ele mesmo criou, num mundo que a quer morta.",w:[["cr"]]},
+{t:"FX Fighter Kurumi-chan",o:"FX Senshi Kurumi-chan",d:"2026-10-01",st:"Passione",g:"Comédia, Finanças",n:1,s:"Uma universitária entra no mercado de câmbio para recuperar o dinheiro que a mãe perdeu antes de morrer.",w:[["cr"]]}
+],cont:[["Detective Conan","Sábados"],["Red River","Terças"],["The Exiled Heavy Knight Knows How to Game the System","Quintas"],["Please Excuse My Younger Brothers","Sextas"],["Star Detective Precure!","Sábados"],["Rilakkuma","—"]]}
+};
+const KEYS=Object.keys(SEASONS);
+let SK=KEYS.includes(location.hash.slice(1))?location.hash.slice(1):KEYS[KEYS.length-1];
+let A=[],CONT=[];
+
+const DAYS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],MON=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dt=s=>new Date(s+"T12:00:00");
+for(const k of KEYS)SEASONS[k].list.forEach((a,i)=>{a.i=i;a.wd=dt(a.d).getDay();a.k=(a.t+" "+(a.o||"")+" "+(a.st||"")+" "+a.g).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")});
+
+const st={q:"",svc:null,day:null,nw:false,dub:false};
+try{const s=JSON.parse(localStorage.getItem("animes-f")||"null");if(s)Object.assign(st,s,{q:""})}catch(e){}
+const save=()=>{try{localStorage.setItem("animes-f",JSON.stringify({svc:st.svc,day:st.day,nw:st.nw,dub:st.dub}))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const cnt=k=>A.filter(a=>a.w.some(w=>w[0]===k)).length;
+$("svcChips").innerHTML=Object.entries(SV).map(([k,v])=>`<button class="chip" data-s="${k}" aria-pressed="false"><i style="background:${v.c}"></i>${v.n}</button>`).join("");
+function setSeason(k){
+  SK=k;const S=SEASONS[k];A=S.list;CONT=S.cont||[];st.day=null;
+  $("kick").textContent="Temporada de "+S.nome.toLowerCase();
+  $("per").textContent=S.per;$("em").textContent=S.em;
+  $("nota").textContent=S.past?" Nas temporadas passadas, a lista traz os principais destaques, não todos os títulos que foram ao ar.":"";
+  $("seasons").innerHTML=KEYS.slice().reverse().map(x=>`<button class="sea" data-k="${x}" aria-pressed="${x===k}">${esc(SEASONS[x].nome)}</button>`).join("");
+  $("stats").innerHTML=`<span class="stat"><b>${A.length}</b>títulos</span><span class="stat"><b>${A.filter(a=>a.n).length}</b>novos</span><span class="stat"><b>${A.filter(a=>a.dub).length}</b>com dublagem</span>`;
+  $("legend").innerHTML=Object.entries(SV).map(([k2,v])=>`<span><i style="background:${v.c}"></i>${v.n} · ${cnt(k2)}</span>`).join("");
+  $("contBox").hidden=!CONT.length;
+  $("cont").innerHTML=CONT.map(c=>`<li>${esc(c[0])}<span>${esc(c[1])}</span></li>`).join("");
+  drawWeek();render();
+}
+
+function drawWeek(){
+  const max=Math.max(...DAYS.map((_,d)=>A.filter(a=>a.wd===d).reduce((n,a)=>n+a.w.length,0)));
+  $("cols").innerHTML=DAYS.map((name,d)=>{
+    const list=A.filter(a=>a.wd===d);const tiles=[];
+    for(const k of Object.keys(SV))list.forEach(a=>{if(a.w.some(w=>w[0]===k))tiles.push(`<span class="tile" style="background:${SV[k].c}" title="${esc(a.t)}"></span>`)});
+    return `<button class="col" data-d="${d}" aria-pressed="${st.day===d}" aria-label="${name}: ${list.length} estreias">${tiles.join("")}<span class="n">${list.length}</span><span class="d">${name}</span></button>`}).join("");
+}
+function card(a){
+  const D=dt(a.d);
+  const links=a.w.map(([k,note])=>`<a class="svc" style="--c:${SV[k].c}" href="${SV[k].u}${encodeURIComponent(a.o&&a.o.length<40?a.o:a.t.split(" – ")[0])}" target="_blank" rel="noopener">${SV[k].n}${note?` <em>· ${esc(note)}</em>`:""}</a>`).join("");
+  return `<article class="card" style="animation-delay:${Math.min(a.r,12)*25}ms">
+  <div class="body"><div class="top"><div class="stamp"><b>${D.getDate()}</b><span>${MON[D.getMonth()]} · ${DAYS[a.wd].toLowerCase()}</span></div>
+   ${a.n?'<span class="tag new">Novo</span>':'<span class="tag">Continuação</span>'}</div>
+   <h3>${esc(a.t)}</h3>${a.o&&a.o!==a.t?`<div class="orig">${esc(a.o)}</div>`:""}
+   <div class="meta">${esc(a.g)}${a.st?` · ${esc(a.st)}`:""}</div>
+   <a class="poster" href="https://myanimelist.net/anime.php?cat=anime&q=${encodeURIComponent((a.o||a.t).split(" – ")[0].slice(0,100))}" target="_blank" rel="noopener">Ver pôster oficial<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+   <p class="syn">${esc(a.s)}</p>
+   <div class="where"><small>Onde assistir no Brasil</small>${links||'<span class="meta">Sem streaming confirmado no Brasil</span>'}${a.dub?'<span class="dub">Dublagem anunciada</span>':""}</div></div></article>`;
+}
+function render(){
+  const q=st.q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
+  const list=A.filter(a=>(!q||a.k.includes(q))&&(!st.svc||a.w.some(w=>w[0]===st.svc))&&(st.day===null||a.wd===st.day)&&(!st.nw||a.n)&&(!st.dub||a.dub))
+    .sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:x.i-y.i);
+  list.forEach((a,r)=>a.r=r);
+  $("grid").innerHTML=list.length?list.map(card).join(""):`<div class="empty">Nenhum anime com esses filtros.<br><button class="clear" data-clear>Limpar filtros</button></div>`;
+  const f=[st.svc&&SV[st.svc].n,st.day!==null&&"estreias de "+DAYS[st.day].toLowerCase(),st.nw&&"só novos",st.dub&&"com dublagem"].filter(Boolean);
+  $("count").textContent=list.length+(list.length===1?" anime":" animes");
+  $("hint").innerHTML=f.length?esc(f.join(" · "))+` <button class="clear" data-clear>Limpar</button>`:"Ordenado pela data de estreia";
+  document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===st.svc));
+  document.querySelectorAll(".col").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.d===st.day));
+  $("fNew").setAttribute("aria-pressed",st.nw);$("fDub").setAttribute("aria-pressed",st.dub);
+  save();
+}
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-s]"),c=e.target.closest(".col"),se=e.target.closest(".sea");
+  if(se){if(se.dataset.k!==SK){history.replaceState(null,"","#"+se.dataset.k);setSeason(se.dataset.k)}}
+  else if(s){st.svc=st.svc===s.dataset.s?null:s.dataset.s;render()}
+  else if(c){const d=+c.dataset.d;st.day=st.day===d?null:d;render();document.querySelector("main").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+  else if(e.target.closest("#fNew")){st.nw=!st.nw;render()}
+  else if(e.target.closest("#fDub")){st.dub=!st.dub;render()}
+  else if(e.target.closest("[data-clear]")){Object.assign(st,{q:"",svc:null,day:null,nw:false,dub:false});$("q").value="";render()}
+});
+$("q").addEventListener("input",e=>{st.q=e.target.value;render()});
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(KEYS.includes(h)&&h!==SK)setSeason(h)});
+setSeason(SK);
+}
+</script>
+</body>
+</html>
