@@ -3,13 +3,15 @@
 
 export const TZ = "America/Sao_Paulo";
 const API = "https://graphql.anilist.co";
-const SEASON = { jan: "WINTER", abr: "SPRING", jul: "SUMMER", out: "FALL" };
+export const SEASON = { jan: "WINTER", abr: "SPRING", jul: "SUMMER", out: "FALL" };
 const QUERY = `query($p:Int,$s:MediaSeason,$y:Int,$st:MediaStatus){
   Page(page:$p,perPage:50){
     pageInfo{hasNextPage}
     media(type:ANIME,season:$s,seasonYear:$y,status:$st,isAdult:false,sort:POPULARITY_DESC){
-      id siteUrl episodes status averageScore synonyms
+      id siteUrl episodes status averageScore popularity synonyms
       title{romaji english}
+      startDate{year month day}
+      trailer{id site}
       nextAiringEpisode{airingAt episode}
     }
   }
@@ -28,7 +30,7 @@ async function page(vars) {
   return (await r.json()).data.Page;
 }
 
-async function all(vars, max) {
+export async function all(vars, max) {
   let out = [];
   for (let p = 1; p <= max; p++) {
     const pg = await page({ ...vars, p });
@@ -38,8 +40,11 @@ async function all(vars, max) {
   return out;
 }
 
-// Pontuação: 3 = nome igual, 2 = um começa com o outro, 1 = um contém o outro.
-function attach(list, media) {
+// Nome sem o sufixo de temporada: "kusuriyanohitorigoto3rdseason" → "kusuriyanohitorigoto".
+const core = (x) => x.replace(/(\d+(st|nd|rd|th))?(season|part|cour)\d*$/, "").replace(/(season|part)?\d+$/, "");
+
+// Pontuação: 3 = nome igual, 2 = um começa com o outro (ou mesmo nome sem a temporada), 1 = um contém o outro.
+export function attach(list, media) {
   const names = media.map((m) => ({
     m,
     n: [m.title.romaji, m.title.english, ...(m.synonyms || [])].map(norm).filter((x) => x.length > 2),
@@ -53,6 +58,7 @@ function attach(list, media) {
           const short = Math.min(x.length, y.length);
           const s = x === y ? 3
             : short >= 8 && (x.startsWith(y) || y.startsWith(x)) ? 2
+            : core(x).length >= 4 && core(x) === core(y) ? 2
             : short >= 10 && (x.includes(y) || y.includes(x)) ? 1 : 0;
           if (s > score) { score = s; best = m; }
         }
@@ -67,15 +73,17 @@ export function loadLive(key, list, current) {
   if (loaded.has(key)) return loaded.get(key);
   const job = (async () => {
     const [mon, yr] = key.split("-");
-    const cacheKey = "as-live-" + key, ttl = current ? 3600e3 : 7 * 864e5;
+    const cacheKey = "as-live2-" + key, ttl = current ? 3600e3 : 7 * 864e5;
     try {
       const c = JSON.parse(localStorage.getItem(cacheKey) || "null");
       if (c && Date.now() - c.t < ttl) { attach(list, c.m); return true; }
     } catch {}
     let media = await all({ s: SEASON[mon], y: +yr }, 4);
     if (current) media = media.concat(await all({ st: "RELEASING" }, 3));
-    const slim = media.map(({ id, siteUrl, episodes, status, averageScore, synonyms, title, nextAiringEpisode }) =>
-      ({ id, siteUrl, episodes, status, averageScore, synonyms, title, nextAiringEpisode }));
+    const seen = new Set();
+    const slim = media.filter((m) => !seen.has(m.id) && seen.add(m.id))
+      .map(({ id, siteUrl, episodes, status, averageScore, popularity, synonyms, title, startDate, trailer, nextAiringEpisode }) =>
+        ({ id, siteUrl, episodes, status, averageScore, popularity, synonyms, title, startDate, trailer, nextAiringEpisode }));
     try { localStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), m: slim })); } catch {}
     attach(list, slim);
     return true;

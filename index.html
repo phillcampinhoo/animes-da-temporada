@@ -8,6 +8,9 @@
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Anime Season">
   <link rel="canonical" href="https://animeseason.com.br/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
@@ -31,7 +34,10 @@
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="5" fill="currentColor"/><path d="M10 9v6l5-3z" fill="var(--bg)"/></svg>
         <span>Anime Season</span>
       </a>
-      <nav class="seasons" id="seasons" aria-label="Temporadas"></nav>
+      <div class="top-right">
+        <nav class="seasons" id="seasons" aria-label="Temporadas"></nav>
+        <button class="install" id="install" data-install hidden>Instalar</button>
+      </div>
     </div>
   </header>
 
@@ -69,8 +75,16 @@
     <section class="list wrap" aria-live="polite">
       <div class="list-head">
         <h2 id="count">Animes</h2>
-        <p id="summary"></p>
+        <div class="tools">
+          <select id="genre" class="select" aria-label="Filtrar por gênero"></select>
+          <select id="sort" class="select" aria-label="Ordenar"></select>
+          <div class="views" role="group" aria-label="Visualização">
+            <button data-view="list" aria-pressed="true" aria-label="Lista"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Cards</span></button>
+            <button data-view="grade" aria-pressed="false" aria-label="Grade semanal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5v14M9.3 5v14M14.6 5v14M20 5v14"/></svg><span>Semana</span></button>
+          </div>
+        </div>
       </div>
+      <p class="summary" id="summary"></p>
       <p class="status" id="status"></p>
       <div class="grid" id="grid"></div>
     </section>
@@ -86,7 +100,7 @@
       <p><strong>Anime Season</strong> · <span id="updated"></span></p>
       <p>Streaming no Brasil conforme anúncios oficiais e imprensa; confira no app antes de assistir. Episódios, horários e notas vêm do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. A Minha lista fica salva só neste navegador.<span id="past-note"></span></p>
       <p>Nomes, marcas e obras citados pertencem aos seus estúdios, autores e serviços. Site independente, sem ligação com eles e sem vídeos hospedados.</p>
-      <nav class="foot-links" aria-label="Avisos legais"><a href="sobre.html#privacidade">Privacidade</a><a href="sobre.html#direitos-autorais">Direitos autorais</a><a href="sobre.html#termos">Termos de uso</a><a href="sobre.html#contato">Contato</a></nav>
+      <nav class="foot-links" aria-label="Avisos legais"><button class="linkish" id="install-foot" data-install>Instalar como app</button><a href="sobre.html#privacidade">Privacidade</a><a href="sobre.html#direitos-autorais">Direitos autorais</a><a href="sobre.html#termos">Termos de uso</a><a href="sobre.html#contato">Contato</a></nav>
     </div>
   </footer>
 

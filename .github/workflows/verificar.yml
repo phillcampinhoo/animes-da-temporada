@@ -1,0 +1,40 @@
+name: Verificação semanal
+
+# Toda segunda às 9h (horário de Brasília) confere os animes com o AniList
+# e abre (ou atualiza) um aviso na aba Issues se algo mudou.
+on:
+  schedule:
+    - cron: "17 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: run
+        run: node scripts/verificar.mjs
+      - name: Abrir ou atualizar o aviso
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROBLEMS: ${{ steps.run.outputs.problems }}
+        run: |
+          TITLE="Verificação semanal dos animes"
+          NUM=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ "${PROBLEMS:-0}" = "0" ]; then
+            if [ -n "$NUM" ]; then gh issue close "$NUM" --comment "Tudo certo nesta semana. ✅"; fi
+            exit 0
+          fi
+          if [ -n "$NUM" ]; then
+            gh issue edit "$NUM" --body-file relatorio.md
+            gh issue comment "$NUM" --body "Relatório atualizado: $PROBLEMS ponto(s) para conferir."
+          else
+            gh issue create --title "$TITLE" --body-file relatorio.md
+          fi

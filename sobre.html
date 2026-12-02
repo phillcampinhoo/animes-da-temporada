@@ -8,6 +8,8 @@
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="canonical" href="https://animeseason.com.br/sobre.html">
   <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
@@ -25,7 +27,7 @@
   </header>
 
   <main class="legal wrap">
-    <p class="eyebrow">Atualizado em 1º de dezembro de 2026</p>
+    <p class="eyebrow">Atualizado em 2 de dezembro de 2026</p>
     <h1>Sobre e avisos legais</h1>
     <p class="lead">O Anime Season é um guia independente e gratuito dos animes de cada temporada, com sinopse em português e onde assistir no Brasil. Não tem cadastro, anúncios nem rastreamento.</p>
 
@@ -44,8 +46,11 @@
       <ul>
         <li><strong>Minha lista</strong>: os animes que você marcou como “Quero ver” ou “Assistindo”.</li>
         <li><strong>Filtros</strong>: os últimos filtros que você usou.</li>
+        <li><strong>Progresso</strong>: até qual episódio você marcou que assistiu.</li>
         <li><strong>Episódios</strong>: uma cópia temporária dos dados do AniList, para o site abrir mais rápido.</li>
+        <li><strong>Modo offline</strong>: se você instalar o site como app, os arquivos do site ficam guardados no aparelho para abrir sem internet.</li>
       </ul>
+      <p>O link de “Levar para outro aparelho” carrega a sua lista dentro do próprio endereço; ele não passa por nenhum servidor nosso. Só compartilhe com quem você quiser que veja a lista.</p>
       <p>Você pode apagar tudo quando quiser, aqui mesmo ou limpando os dados do site no navegador.</p>
       <p><button class="wipe" id="wipe" type="button">Apagar meus dados deste site</button> <span class="wipe-msg" id="wipe-msg" role="status"></span></p>
       <h3>Serviços de terceiros</h3>
@@ -54,6 +59,7 @@
         <li><strong>GitHub Pages</strong>, que hospeda o site. <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Política de privacidade do GitHub</a>.</li>
         <li><strong>AniList</strong>, de onde vêm os horários dos episódios, as notas e o número de episódios. <a href="https://anilist.co/terms" target="_blank" rel="noopener">Termos e privacidade do AniList</a>.</li>
       </ul>
+      <p id="analytics" hidden>Para saber quantas pessoas visitam o site, usamos o <strong>GoatCounter</strong>, um contador de visitas sem cookies, que não rastreia ninguém entre sites e não guarda dados que identifiquem você. <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener">Privacidade do GoatCounter</a>.</p>
       <p>As fontes são hospedadas no próprio site. Os botões de streaming e “Ver pôster e página oficial” levam a sites externos, que têm políticas próprias.</p>
     </section>
 
