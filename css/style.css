@@ -1,5 +1,9 @@
 /* Anime Season — minimalista: preto e branco, um acento rosa, muito espaço. */
 
+/* Fontes hospedadas no próprio site (Geist, licença SIL OFL em fonts/OFL.txt) */
+@font-face { font-family: "Geist"; src: url("../fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
@@ -270,3 +274,33 @@ h1 { font-size: clamp(48px, 8.5vw, 104px); line-height: .95; letter-spacing: -.0
   *, *::before, *::after, ::view-transition-group(*) { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
 }
 .grid.vt .card { animation: none; }
+
+/* Rodapé: links legais */
+.foot-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; }
+.foot-links a { color: var(--fg); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.foot-links a:hover { text-decoration: underline; }
+
+/* Página Sobre e avisos legais */
+.back { color: var(--muted); text-decoration: none; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
+.back:hover { color: var(--fg); }
+.legal { max-width: 720px; padding-block: clamp(40px, 7vw, 88px) 72px; }
+.legal h1 { font-size: clamp(40px, 7vw, 64px); }
+.legal .lead { margin-bottom: 28px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.toc a { border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; min-height: 36px; display: inline-flex; align-items: center; text-decoration: none; font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.toc a:hover { color: var(--fg); border-color: var(--faint); }
+.legal section { padding-block: 36px 8px; border-bottom: 1px solid var(--line); }
+.legal section:last-of-type { border-bottom: 0; }
+.legal h2 { font-size: 24px; letter-spacing: -.03em; margin-bottom: 12px; }
+.legal h3 { font-size: 15px; margin: 24px 0 6px; }
+.legal p, .legal li { font-size: 15.5px; line-height: 1.7; color: color-mix(in srgb, var(--fg) 82%, var(--bg)); text-wrap: pretty; }
+.legal p { margin: 0 0 14px; }
+.legal ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 6px; }
+.legal a:not(.cta):not(.toc a) { color: var(--acc-ink); text-underline-offset: 3px; }
+.legal section:target h2 { color: var(--acc-ink); }
+.wipe, .cta { font: inherit; font-size: 14px; font-weight: 500; border-radius: 10px; padding: 0 16px; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.wipe { border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.wipe:hover { background: var(--soft); }
+.cta { background: var(--fg); color: var(--bg); border: 0; }
+.cta:hover { opacity: .88; }
+.wipe-msg { font-size: 13.5px; color: var(--muted); margin-left: 10px; }
