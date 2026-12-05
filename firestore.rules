@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Qualquer pessoa com conta (criada por você no Firebase) pode entrar.
+    function logado() { return request.auth != null; }
+
+    // Só você altera salas, alunos e calendário. TROQUE pelo seu e-mail.
+    function admin() {
+      return logado() && request.auth.token.email.lower() == 'phillcampinho@gmail.com';
+    }
+
+    // Chamadas: todos os professores logados leem e marcam.
+    match /escolas/{escola}/chamadas/{doc} {
+      allow read, write: if logado();
+    }
+
+    // Salas, alunos e calendário: todos leem, só o administrador altera.
+    match /escolas/{escola}/{colecao}/{doc} {
+      allow read: if logado();
+      allow write: if admin();
+    }
+  }
+}

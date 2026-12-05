@@ -1,27 +1,27 @@
-# Anime Season
+# Chamada Escolar
 
-Os animes de cada temporada, com sinopse em português, próximo episódio em horário de Brasília e onde assistir no Brasil.
-
-Site: https://animeseason.com.br
+App de chamada escolar (salas, alunos, chamada P/F/J/T, frequência, relatório de faltosos, calendário letivo).
+Funciona no navegador do iPad, iPhone, Mac e PC. Os dados ficam no Firebase (Google), com login.
 
 ## Arquivos
+- `index.html` — o app.
+- `config.js` — os dados do seu projeto Firebase e o e-mail do administrador.
+- `firestore.rules` — as regras de segurança (cole no Firebase).
+- `sw.js` — só desativa o cache antigo do site de animes nos navegadores de quem já visitou.
 
-- `index.html` — estrutura da página
-- `css/style.css` — visual
-- `js/app.js` — filtros, Minha lista, painel de detalhes
-- `js/anilist.js` — episódios, horários e notas ao vivo do AniList
-- `js/data.js` — as temporadas (títulos, sinopses e streamings)
+## Configuração (uma vez só)
+1. Acesse https://console.firebase.google.com e crie um projeto (ex.: `chamada-escolar`). Pode desativar o Google Analytics.
+2. **Authentication → Começar → Login/senha (E-mail/senha) → Ativar.**
+3. **Authentication → Configurações → Ações do usuário:** desmarque **"Ativar criação (inscrição)"**. Assim ninguém cria conta sozinho.
+4. **Authentication → Usuários → Adicionar usuário:** crie a sua conta (seu e-mail + senha). Depois crie uma para cada professor.
+5. **Firestore Database → Criar banco de dados →** local `southamerica-east1 (São Paulo)` → **modo de produção**.
+6. **Firestore → Regras:** apague o que estiver lá, cole o conteúdo de `firestore.rules`, confira se o e-mail é o seu e clique em **Publicar**.
+7. **Configurações do projeto (engrenagem) → Seus apps → ícone `</>` (Web)** → registre o app → copie os valores de `firebaseConfig` para o `config.js`. Coloque também seu e-mail em `adminEmail`.
+8. **Authentication → Configurações → Domínios autorizados → Adicionar domínio:** `animeseason.com.br`.
 
-## Adicionar uma temporada
+## Endereço
+O app fica em **https://animeseason.com.br/** (GitHub Pages com domínio próprio, arquivo `CNAME`).
+No iPad/iPhone: abra no Safari → Compartilhar → **Adicionar à Tela de Início**.
 
-Em `js/data.js`, crie uma chave nova no fim (ex.: `"jan-2027"`) no mesmo formato das outras. A mais recente é a que abre primeiro.
-
-## Rodar no computador
-
-Os módulos JavaScript não abrem com duplo clique. Na pasta do projeto:
-
-```
-python3 -m http.server
-```
-
-e abra http://localhost:8000.
+## Para atualizar o app depois
+Substitua só o `index.html`. O `config.js` continua o mesmo.
