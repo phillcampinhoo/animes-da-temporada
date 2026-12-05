@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chamada">
+<title>Chamada Escolar</title>
+<style>
+/* VOICE: calm, native, Apple-like — nothing decorative, everything tappable
+   IDEA: an iOS/iPadOS app: grouped lists, large titles, segmented controls, translucent bars
+   PICTURE: the roll as an inset grouped list, each row ending in a P / F / J / T segmented control
+   COLOUR and TYPE: system grouped background, white cells, system blue accent, system green/red/teal/purple for marks; SF Pro via system font
+   LAYOUT: iPad/Mac — sidebar list of salas like Notes/Settings; iPhone — large title, sala chips, bottom tab bar */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f7,#000000);--card:light-dark(#ffffff,#1c1c1e);--card2:light-dark(#ffffff,#2c2c2e);--side:light-dark(#f2f2f7,#1c1c1e);
+--ink:light-dark(#000000,#ffffff);--mute:light-dark(#8a8a8e,#98989f);--sec:light-dark(#3c3c4399,#ebebf599);
+--line:light-dark(rgba(60,60,67,.18),rgba(84,84,88,.6));--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--fill2:light-dark(rgba(118,118,128,.08),rgba(118,118,128,.18));
+--acc:light-dark(#007aff,#0a84ff);--p:light-dark(#34c759,#30d158);--f:light-dark(#ff3b30,#ff453a);--a:light-dark(#30b0c7,#40c8e0);--t:light-dark(#af52de,#bf5af2);--o:light-dark(#ff9500,#ff9f0a);
+--bar:light-dark(rgba(249,249,249,.82),rgba(22,22,24,.8));--r:12px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;letter-spacing:-.2px;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:2px}
+svg{flex:none}
+/* ---- barra / sidebar ---- */
+.band{background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(3vw,16px) 12px;position:sticky;top:0;z-index:5}
+.in{max-width:1100px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;letter-spacing:-.4px}
+.logo svg{width:28px;height:28px;padding:5px;border-radius:7px;background:var(--acc);color:#fff}
+.pills{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:0}
+.pill{min-height:34px;padding:4px 14px;border:0;border-radius:7px;background:none;font-size:14px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.pill.on{background:var(--card2);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.pill svg{width:15px;height:15px}
+.sp{flex:1}
+.hb{min-height:36px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--acc);font-size:16px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hb svg{width:22px;height:22px}
+.hb.on{color:var(--p)}
+.tiles{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}.tiles::-webkit-scrollbar{display:none}
+.tile{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 6px;border:0;border-radius:999px;background:var(--card);color:var(--ink);text-align:left;box-shadow:0 0 0 .5px var(--line)}
+.tile .tt b{display:block;font-size:15px;font-weight:600}.tile .tt small{display:block;font-size:12px;color:var(--mute)}
+.tile .chev{display:none}
+.tile.on{background:var(--acc);color:#fff;box-shadow:none}.tile.on small{color:rgba(255,255,255,.8)}
+.ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--c);color:#fff;flex:none}
+.ic svg{width:18px;height:18px}
+.tile.on .ic{background:rgba(255,255,255,.25)}
+.tile.add{padding:6px 14px;color:var(--acc);font-weight:600;font-size:15px;background:var(--fill2);box-shadow:none}
+/* ---- conteúdo ---- */
+main{padding:8px max(3vw,16px) 60px}
+.head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:14px 0 14px}
+.head h1{margin:0;font-size:34px;line-height:1.15;font-weight:700;letter-spacing:.2px}
+.tabs{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:18px;width:max-content;max-width:100%;overflow-x:auto}
+.tabs button{min-height:32px;padding:4px 16px;border:0;border-radius:7px;background:none;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;position:relative}
+.tabs button svg{display:none}
+.tabs button.on{background:var(--card2);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--f);color:#fff;font-size:11px;font-weight:600}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--fill);color:var(--acc);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--acc);color:#fff}.btn.dan{color:var(--f)}.btn.ghost{background:none}.btn.sm{min-height:32px;padding:4px 12px;font-size:14px}
+.btn svg{width:17px;height:17px}
+.btn:active,.hb:active,.tile:active{opacity:.6}
+input[type=date],input[type=search],input[type=text],input[type=password],select,textarea{min-height:36px;font-size:16px;padding:6px 12px;border-radius:10px;border:0;background:var(--fill);color:var(--ink)}
+select{padding-right:28px}
+input[type=search]{padding-left:12px}
+.day{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.day h2{margin:0 8px 0 0;font-size:22px;font-weight:700;letter-spacing:-.3px}
+/* KPIs estilo Saúde */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border-radius:var(--r);padding:10px 14px;display:flex;flex-direction:column-reverse;font-size:13px;font-weight:600;color:var(--mute)}
+.kpi b{font-size:28px;font-weight:700;color:var(--ink);line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.kpi.p b{color:var(--p)}.kpi.f b{color:var(--f)}.kpi.t b{color:var(--t)}.kpi.a b{color:var(--a)}
+.prog{height:4px;border-radius:2px;background:var(--fill);overflow:hidden;margin:0 0 18px}.prog i{display:block;height:100%;background:var(--acc);border-radius:2px;transition:width .3s}
+/* lista da chamada */
+.list{background:var(--card);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;position:relative}
+.row:not(:last-child)::after{content:"";position:absolute;left:62px;right:0;bottom:0;height:.5px;background:var(--line)}
+.row .nm{flex:1}.row .nm b{display:block;font-weight:400;font-size:17px}.row .nm small{display:block;color:var(--mute);font-size:13px}
+.row .n{color:var(--mute);font-size:13px;width:22px;text-align:right;font-variant-numeric:tabular-nums}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;background:linear-gradient(180deg,#a5abb8,#858a96);color:#fff;flex:none;letter-spacing:0}
+.st.P .av{background:linear-gradient(180deg,#5bd77c,var(--p))}.st.F .av{background:linear-gradient(180deg,#ff6b62,var(--f))}.st.J .av{background:linear-gradient(180deg,#5ccbdd,var(--a))}.st.T .av{background:linear-gradient(180deg,#c784e8,var(--t))}
+.mks{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;flex:none}
+.mk{width:44px;min-height:34px;border:0;border-radius:7px;background:none;font-size:15px;font-weight:600;color:var(--ink);display:grid;place-items:center}
+.mk span{display:none}
+.mk.on{color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.mk.P.on{background:var(--p)}.mk.F.on{background:var(--f)}.mk.J.on{background:var(--a)}.mk.T.on{background:var(--t)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.alert{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r);margin-bottom:12px;background:var(--card)}
+.alert svg{color:var(--o)}.alert div{flex:1;font-size:15px}
+.off{padding:44px 24px;border-radius:var(--r);background:var(--card);text-align:center}
+.off b{display:block;font-size:22px;font-weight:700;margin-bottom:4px}.off p{color:var(--mute);margin:0}
+.empty{padding:44px 20px;text-align:center;color:var(--mute)}.empty h3{font-size:20px;color:var(--ink);margin:0 0 6px}
+.note{font-size:13px;color:var(--mute);margin:8px 16px 0}
+.sec{margin-top:26px}.sec h2{font-size:13px;text-transform:uppercase;letter-spacing:0;color:var(--mute);font-weight:400;margin:0 0 6px 16px}.sec>p{margin:0 0 8px 16px;color:var(--mute);font-size:13px}
+/* tabelas */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:11px 14px;border-bottom:.5px solid var(--line);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}th{font-size:13px;color:var(--mute);font-weight:500}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}td.low{color:var(--f);font-weight:600}
+.meter{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;min-width:70px}.meter i{display:block;height:100%;background:var(--p);border-radius:3px}
+.cards3,.cards4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}.cards4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.big{padding:10px 14px;border-radius:var(--r);background:var(--card);display:flex;flex-direction:column-reverse}.big b{display:block;font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-.4px}.big span{font-size:13px;color:var(--mute);font-weight:600}
+.big.f b{color:var(--f)}.big.p b{color:var(--p)}.big.t b{color:var(--t)}
+.hrow{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 16px;border:0;border-bottom:.5px solid var(--line);background:none;text-align:left;font-size:17px}
+.hrow:last-child{border-bottom:0}.hrow b{font-weight:400}.hrow .cts{margin-left:auto;display:flex;gap:10px;font-weight:600;font-size:14px;white-space:nowrap}
+.hrow::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-top:2px solid var(--mute);transform:rotate(45deg);opacity:.6}
+/* relatório */
+.fcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.fc{background:var(--card);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.fc.low{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--f) 55%,transparent)}
+.fh{display:flex;align-items:center;gap:12px}.fh .av{background:linear-gradient(180deg,#ff6b62,var(--f))!important;color:#fff!important}
+.fn{flex:1}.fn b{display:block;font-weight:600;font-size:17px;line-height:1.2}.fn small{color:var(--mute);font-size:13px}
+.fnum{text-align:center;min-width:56px}.fnum b{display:block;font-size:22px;font-weight:700;line-height:1.1;color:var(--f)}.fnum small{font-size:11px;color:var(--mute)}
+.wks{display:flex;gap:6px;align-items:flex-end;height:54px}.wks span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.wks i{display:block;width:100%;max-width:30px;background:var(--f);border-radius:4px}.wks small{font-size:10px;color:var(--mute)}
+.dias,.tags{display:flex;flex-wrap:wrap;gap:6px}.dias span{padding:2px 8px;border-radius:6px;background:var(--fill);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.tg{padding:3px 10px;border-radius:999px;font-weight:600;font-size:13px}.tg.f{background:color-mix(in srgb,var(--f) 14%,transparent);color:var(--f)}.tg.t{background:color-mix(in srgb,var(--t) 14%,transparent);color:var(--t)}.tg.a{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a)}
+/* folha (modal) */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg{background:var(--bg);border-radius:14px;padding:20px;width:min(480px,100%);max-height:90vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.dlg.wide{width:min(620px,100%)}
+.dlg h3{margin:0 0 6px;font-size:20px;font-weight:700;text-align:center}.dlg p{color:var(--mute);margin:0 0 8px;font-size:15px;text-align:center}
+.dlg label{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px 14px}
+.dlg input,.dlg select,.dlg textarea{width:100%;background:var(--card);min-height:44px;border-radius:10px}.dlg textarea{min-height:150px}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}.dlg .foot .l{margin-right:auto}
+.dlg .foot .btn{min-height:44px;padding:8px 18px;font-size:17px;border-radius:12px}
+.dlg h4{margin:18px 0 6px 14px;font-size:13px;color:var(--mute);font-weight:400;text-transform:uppercase}
+.fer,.dlg label.fer{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:0;background:var(--card);border-bottom:.5px solid var(--line);font-size:16px;color:var(--ink)}
+.dlg h4+div{border-radius:10px;overflow:hidden}
+.fer:last-child{border-bottom:0}
+.fer .d{width:52px;font-variant-numeric:tabular-nums;color:var(--mute)}.fer .nm{flex:1}.fer small{color:var(--mute)}
+.fer input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;min-height:0;border-radius:16px;background:var(--fill);position:relative;flex:none;transition:background .2s;padding:0;margin:0}
+.fer input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:transform .2s}
+.fer input[type=checkbox]:checked{background:var(--p)}.fer input[type=checkbox]:checked::after{transform:translateX(20px)}
+.fer input[type=checkbox]:disabled{opacity:.5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--f);font-size:14px;min-height:20px;margin:8px 14px 0}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);color:var(--ink);padding:12px 20px;border-radius:999px;z-index:10;font-size:15px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.18);max-width:calc(100% - 32px);text-align:center}
+.foot-note{text-align:center;font-size:12px;color:var(--mute);padding:0 16px 30px}
+#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
+.lg{width:min(380px,100%);text-align:center;display:flex;flex-direction:column;gap:10px}.lg h1{margin:0;font-size:34px;font-weight:700}.lg p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.lgbox{background:var(--card);border-radius:12px;overflow:hidden;text-align:left}.lgbox input{width:100%;border-radius:0;background:none;min-height:50px;padding:12px 16px;font-size:17px}.lgbox input+input{border-top:.5px solid var(--line)}
+.lg .btn.pri{min-height:50px;font-size:17px;border-radius:12px}
+.stack td::before{display:none}
+/* iPad horizontal / Mac: barra lateral */
+@media(min-width:1024px){
+  body{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start}
+  .band{position:sticky;top:0;height:100vh;height:100dvh;border-bottom:0;border-right:.5px solid var(--line);background:var(--side);backdrop-filter:none;padding:calc(18px + env(safe-area-inset-top)) 14px 14px;overflow-y:auto}
+  .band .in{display:flex;flex-direction:column;min-height:100%;max-width:none}
+  .top{display:contents}
+  .logo{order:1;font-size:28px;font-weight:700;margin:4px 6px 14px}.logo svg{width:34px;height:34px;padding:6px;border-radius:9px}
+  .pills{order:2;display:flex}.pill{flex:1;justify-content:center}
+  .tiles{order:3;flex-direction:column;overflow:visible;margin:18px 0;gap:0;background:var(--card);border-radius:10px;padding:0}
+  .tile{width:100%;border-radius:0;box-shadow:none;padding:8px 12px;min-height:52px;position:relative;background:none}
+  .tile:not(:last-child)::after{content:"";position:absolute;left:52px;right:0;bottom:0;height:.5px;background:var(--line)}
+  .tile:first-child{border-radius:10px 10px 0 0}.tile:last-child{border-radius:0 0 10px 10px}.tile:only-child{border-radius:10px}
+  .tile .tt{flex:1}.tile .chev{display:block;width:8px;height:8px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);opacity:.35;margin-right:4px}
+  .tile.on{background:var(--acc)}.tile.on .chev{opacity:.8}
+  .tile.add{border-radius:0 0 10px 10px;color:var(--acc);background:none;justify-content:flex-start;padding-left:14px}
+  .top .sp{order:4;flex:1}#ferBtn{order:5}#adm{order:6}
+  .hb{justify-content:flex-start;min-height:44px;width:100%;padding:8px 12px;border-radius:10px}.hb:hover{background:var(--fill2)}
+  main{padding:26px clamp(24px,3vw,48px) 60px}.foot-note{grid-column:2}
+  .in{max-width:1180px}
+  .head h1{font-size:34px}
+}
+@media(max-width:680px){.cards3,.cards4{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(108px,1fr);overflow-x:auto;margin-inline:-16px;padding:0 16px;scrollbar-width:none}.kpis::-webkit-scrollbar{display:none}.row{flex-wrap:wrap}.acts{margin-left:auto}th:nth-child(7),td:nth-child(7){display:none}.two{grid-template-columns:1fr}.fcs{grid-template-columns:minmax(0,1fr)}}
+/* iPhone */
+@media(max-width:640px){
+  .band{padding:calc(6px + env(safe-area-inset-top)) 16px 10px}
+  .top{flex-wrap:nowrap}.logo .lt{display:none}.hl{display:none}.pill{padding:4px 11px}
+  main{padding:4px 16px calc(96px + env(safe-area-inset-bottom))}
+  .head{margin:10px 0 12px}.head h1{font-size:32px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;width:auto;margin:0;border-radius:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);justify-content:space-around}
+  .tabs button{flex:1;flex-direction:column;gap:2px;font-size:10px;font-weight:500;min-height:48px;padding:2px;color:var(--mute);background:none!important;box-shadow:none!important}
+  .tabs button svg{display:block;width:25px;height:25px}
+  .tabs button.on{color:var(--acc)}
+  .tabs .badge{position:absolute;top:0;left:calc(50% + 6px)}
+  .bar{gap:6px}.bar input[type=date]{flex:1;min-width:140px}.bar select{flex:1 1 140px}.bar:not([data-for=chamada]) .btn{flex:1 1 auto}
+  .day h2{font-size:20px;width:100%;margin:0 0 4px}
+  .kpi b{font-size:22px}
+  .row{flex-wrap:nowrap;padding:8px 12px;gap:10px}.row .n{display:none}.row:not(:last-child)::after{left:58px}
+  .mk{width:38px}
+  .list .row .acts{flex-wrap:nowrap}
+  .alert{flex-wrap:wrap}.alert .btn{width:100%}
+  table.stack{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding:6px 0;border-bottom:.5px solid var(--line)}.stack tr:last-child{border-bottom:0}
+  .stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 16px;text-align:right!important;white-space:normal}
+  .stack td::before{display:block;content:attr(data-l);color:var(--mute);text-align:left;flex:none}
+  .stack td:nth-child(2){font-size:17px;font-weight:600}.stack td:nth-child(2)::before{display:none}
+  .stack td .meter{flex:1;max-width:160px;align-self:center}
+  th:nth-child(7),td:nth-child(7){display:flex}
+  .ov{align-items:flex-end;padding:0}.dlg,.dlg.wide{width:100%;border-radius:14px 14px 0 0;max-height:92vh;padding:8px 16px calc(20px + env(safe-area-inset-bottom))}
+  .dlg::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--fill);margin:0 auto 14px}
+}
+@media(max-width:370px){.row>.av{display:none}.row:not(:last-child)::after{left:12px}.mk{width:34px}}
+@media print{.band,.tabs,.bar,.foot-note,.toast,.noprint{display:none!important}main{padding:0}body{background:#fff;color:#000;display:block}}
+@media(prefers-reduced-motion:no-preference){.mk{transition:background .15s}.dlg{animation:up .25s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+</style>
+</head>
+<body data-tn="m">
+<header class="band"><div class="in">
+  <div class="top">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="lt">Chamada</span></div>
+    <div class="pills" id="turnos" role="tablist" aria-label="Turno"></div>
+    <span class="sp"></span>
+    <button class="hb" id="ferBtn" aria-label="Calendário escolar e férias"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="hl">Calendário e férias</span></button>
+    <button class="hb" id="adm"></button>
+  </div>
+  <div class="tiles" id="salas"></div>
+</div></header>
+<main><div class="in">
+  <div class="head" id="head"></div>
+  <div class="tabs" id="tabs" role="tablist">
+    <button data-t="chamada" class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span>Chamada</span></button>
+    <button data-t="alunos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.5 3.5 5.2"/></svg><span>Alunos</span></button>
+    <button data-t="freq"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Frequência</span></button>
+    <button data-t="rel" id="relTab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M10 17v-3M13 17v-6M16 17v-2"/></svg><span>Relatório</span><b class="badge" id="relBadge" hidden></b></button>
+  </div>
+  <div class="bar" data-for="chamada">
+    <button class="btn sm" id="prev" aria-label="Dia letivo anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <input type="date" id="date" aria-label="Data da chamada">
+    <button class="btn sm" id="next" aria-label="Próximo dia letivo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 18l6-6-6-6"/></svg></button>
+    <button class="btn sm ghost" id="today">Hoje</button>
+  </div>
+  <div class="bar" data-for="alunos" hidden>
+    <input type="search" id="q" placeholder="Buscar aluno ou matrícula" style="flex:1;max-width:380px">
+    <span class="sp"></span>
+    <button class="btn" id="moveMany">Trocar alunos de sala</button>
+    <button class="btn pri" id="addA">+ Adicionar alunos</button>
+  </div>
+  <div class="bar" data-for="freq" hidden>
+    <select id="per" aria-label="Período"></select>
+    <span class="sp"></span>
+    <button class="btn" id="copy">Copiar tabela</button>
+  </div>
+  <div class="bar" data-for="rel" hidden>
+    <select id="rmes" aria-label="Mês do relatório"></select>
+    <select id="rfil" aria-label="Filtro"><option value="">Todos os faltosos</option><option value="alerta">Só com alerta de faltas</option><option value="baixa">Só abaixo de 75%</option><option value="padrao">Só com padrão de falta</option></select>
+    <span class="sp"></span>
+    <button class="btn" id="rcopy">Copiar relatório</button>
+    <button class="btn pri" id="rpdf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Baixar PDF (painel)</button>
+  </div>
+  <div id="view"></div>
+</div></main>
+<p class="foot-note" id="foot">Os dados ficam salvos neste aparelho.</p>
+<div id="login" hidden><form class="lg" id="lform" novalidate>
+  <div class="logo" style="justify-content:center;font-size:28px;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:56px;height:56px;padding:10px;border-radius:14px"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
+  <h1>Chamada</h1><p>Entre com o e-mail e a senha cadastrados pelo administrador.</p>
+  <div class="lgbox"><input id="lmail" type="email" autocomplete="username" placeholder="E-mail" required><input id="lpass" type="password" autocomplete="current-password" placeholder="Senha" required></div>
+  <div class="err" id="lerr" style="text-align:center;margin:10px 0 0"></div>
+  <button class="btn pri" type="submit" id="lbtn">Entrar</button>
+  <button class="btn ghost" type="button" id="lforgot">Esqueci minha senha</button>
+</form></div>
+<div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script src="config.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.documentElement,{childList:true,subtree:true})</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+const shift=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
+const longDate=s=>cap(new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+const shortDate=s=>new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+const dd=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+const byName=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'});
+const initials=n=>n.trim().split(/\s+/).filter(Boolean).map((w,i,a)=>i===0||i===a.length-1?w[0]:'').join('').slice(0,2).toUpperCase();
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+const TURNOS=['Manhã','Tarde','Noite','Integral'],TN={'Manhã':'m','Tarde':'t','Noite':'n','Integral':'i'};
+const TCOR={'Manhã':'#ff9500','Tarde':'#ff2d55','Noite':'#5856d6','Integral':'#34c759'};
+const _sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const TICO={'Manhã':_sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),'Tarde':_sv('<path d="M17 18a5 5 0 0 0-10 0M12 9V3M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/>'),'Noite':_sv('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),'Integral':_sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')};
+const KEY='chamada-dados-v2';
+const S=Object.assign({salas:{},alunos:{},chamadas:{},config:{}},ls.get(KEY)||{});
+S.config=Object.assign({feriados:[],nacOff:[]},S.config||{});
+for(const c of Object.values(S.chamadas))for(const k in (c.marcas||{}))if(c.marcas[k]==='A')c.marcas[k]='J';
+let turno=ls.get('cham-turno')||'Manhã',sel=ls.get('cham-sel'),tab='chamada',date=today(),admin=false,idle=null;
+
+function persist(){if(CLOUD){syncDiff();return}if(!ls.set(KEY,S))toast('Não foi possível salvar neste aparelho')}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms||2300)}
+function save(col,id,body){if(body===null)delete S[col][id];else S[col][id]=body;persist();render()}
+
+/* ---------- calendário: fins de semana e feriados ---------- */
+function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return `${y}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`}
+const nacCache={};
+function nacionais(y){
+  if(nacCache[y])return nacCache[y];const p=pascoa(y);
+  return nacCache[y]=[['ano-novo',`${y}-01-01`,'Confraternização Universal'],['carnaval-seg',shift(p,-48),'Carnaval (segunda)'],['carnaval-ter',shift(p,-47),'Carnaval (terça)'],['sexta-santa',shift(p,-2),'Sexta-feira Santa'],['tiradentes',`${y}-04-21`,'Tiradentes'],['trabalho',`${y}-05-01`,'Dia do Trabalho'],['corpus',shift(p,60),'Corpus Christi'],['independencia',`${y}-09-07`,'Independência do Brasil'],['aparecida',`${y}-10-12`,'Nossa Senhora Aparecida'],['finados',`${y}-11-02`,'Finados'],['republica',`${y}-11-15`,'Proclamação da República'],['consciencia',`${y}-11-20`,'Dia da Consciência Negra'],['natal',`${y}-12-25`,'Natal']].map(([id,data,nome])=>({id,data,nome})).sort((a,b)=>a.data.localeCompare(b.data));
+}
+function feriado(d){
+  const n=nacionais(+d.slice(0,4)).find(h=>h.data===d&&!S.config.nacOff.includes(h.id));if(n)return n.nome;
+  const m=S.config.feriados.find(h=>munMatch(h,d));return m?m.nome:null;
+}
+function munMatch(h,d){
+  if(h.anual){const md=d.slice(5),a=h.data.slice(5),b=(h.ate||h.data).slice(5);return a<=b?md>=a&&md<=b:(md>=a||md<=b)}
+  return h.ate?d>=h.data&&d<=h.ate:d===h.data;
+}
+function munDoAno(y){return S.config.feriados.map(h=>h.anual?{...h,data:y+h.data.slice(4),ate:h.ate?(h.ate.slice(5)<h.data.slice(5)?(y+1):y)+h.ate.slice(4):undefined}:h).filter(h=>h.data.startsWith(String(y))||(h.ate||'').startsWith(String(y))).sort((a,b)=>a.data.localeCompare(b.data))}
+function semAula(d){
+  const c=anoCfg(+d.slice(0,4));if(c.inicio&&d<c.inicio)return 'Antes do início das aulas';if(c.fim&&d>c.fim)return 'Ano letivo encerrado';
+  const v=S.config.feriados.find(h=>h.tipo==='ferias'&&munMatch(h,d));if(v)return v.nome;
+  const w=new Date(d+'T12:00:00').getDay();if(w===0)return 'Domingo';if(w===6)return 'Sábado';return feriado(d)}
+const letivo=d=>!semAula(d);
+function proxLetivo(d,dir){let x=d;for(let i=0;i<400;i++){x=shift(x,dir);if(letivo(x))return x}return shift(d,dir)}
+
+/* ---------- dados ---------- */
+const salasList=t=>Object.entries(S.salas).map(([id,s])=>({id,...s})).filter(s=>!t||s.turno===t).sort(byName);
+const alunosDe=sid=>Object.entries(S.alunos).map(([id,a])=>({id,...a})).filter(a=>a.salaId===sid).sort(byName);
+const ativos=sid=>alunosDe(sid).filter(a=>!a.saiuEm);
+const naData=(sid,d)=>alunosDe(sid).filter(a=>!a.saiuEm||d<=a.saiuEm);
+const chId=(sid,d)=>sid+'_'+d;
+const chamadasLetivas=()=>Object.values(S.chamadas).filter(c=>letivo(c.data));
+const turnosVisiveis=()=>TURNOS.filter(t=>t==='Manhã'||t==='Tarde'||salasList(t).length);
+function fixSel(){const l=salasList(turno);if(!l.find(s=>s.id===sel)){sel=l[0]?l[0].id:null;ls.set('cham-sel',sel)}}
+const nomeSala=id=>S.salas[id]?S.salas[id].nome:'';
+
+/* ---------- administrador ---------- */
+async function hash(s){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chamada-escolar:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=5381;for(const c of 'chamada-escolar:'+s)h=((h<<5)+h+c.charCodeAt(0))|0;return 'd'+(h>>>0).toString(16)}
+}
+function bump(){if(!admin)return;clearTimeout(idle);idle=setTimeout(()=>{admin=false;render();toast('Modo administrador bloqueado')},10*60*1000)}
+function lock(){if(CLOUD)return;admin=false;clearTimeout(idle);render()}
+function needAdmin(fn){if(admin){bump();return fn()}if(CLOUD){toast('Só o administrador pode fazer isso',3500);return}unlock(fn)}
+function unlock(then){
+  const first=!S.config.pin;
+  const f=modal(`<h3>${first?'Crie sua senha de administrador':'Modo administrador'}</h3>
+  <p>${first?'Só quem tiver esta senha poderá criar, alterar e excluir salas, alunos e feriados. Os demais podem apenas fazer a chamada.':'Digite a senha para alterar salas, alunos e feriados.'}</p>
+  <label for="pw">Senha</label><input id="pw" name="pw" type="password" autocomplete="${first?'new-password':'current-password'}" required>
+  ${first?'<label for="pw2">Repita a senha</label><input id="pw2" name="pw2" type="password" autocomplete="new-password" required>':''}
+  <div class="err" id="perr"></div>
+  <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">${first?'Criar senha':'Entrar'}</button></div>`,
+  async fd=>{
+    const pw=String(fd.get('pw'));
+    if(first){if(pw.length<4){$('#perr').textContent='Use pelo menos 4 caracteres.';return false}if(pw!==fd.get('pw2')){$('#perr').textContent='As senhas não são iguais.';return false}S.config.pin=await hash(pw);persist()}
+    else if(await hash(pw)!==S.config.pin){$('#perr').textContent='Senha incorreta.';f.querySelector('#pw').select();return false}
+    admin=true;bump();close();render();toast('Modo administrador ativo');if(then)then();return false;
+  });
+}
+function adminMenu(){
+  modal(`<h3>Administrador</h3><p>Você pode criar, alterar, excluir e transferir salas e alunos e editar os feriados. O modo bloqueia sozinho após 10 minutos sem uso.</p>
+  <div class="foot"><button type="button" class="btn l" id="chpw">Trocar senha</button><button type="button" class="btn ghost" data-x>Fechar</button><button type="submit" class="btn pri">Bloquear agora</button></div>`,()=>{lock();toast('Bloqueado')});
+  $('#chpw').onclick=()=>{close();changePw()};
+}
+function changePw(){
+  modal(`<h3>Trocar senha</h3><label for="n1">Nova senha</label><input id="n1" name="a" type="password" autocomplete="new-password" required><label for="n2">Repita a nova senha</label><input id="n2" name="b" type="password" autocomplete="new-password" required><div class="err" id="perr"></div>
+  <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Salvar</button></div>`,async fd=>{
+    const a=String(fd.get('a'));if(a.length<4){$('#perr').textContent='Use pelo menos 4 caracteres.';return false}if(a!==fd.get('b')){$('#perr').textContent='As senhas não são iguais.';return false}
+    S.config.pin=await hash(a);persist();close();toast('Senha alterada');return false;
+  });
+}
+
+/* ---------- render ---------- */
+const lockSvg=on=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="${on?'M8 11V7a4 4 0 0 1 7.5-2':'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
+const swap='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>';
+const warn='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg>';
+function render(){
+  fixSel();document.body.dataset.tn=TN[turno]||'m';
+  $('#turnos').innerHTML=turnosVisiveis().map(t=>`<button class="pill ${t===turno?'on':''}" data-turno="${t}" role="tab" aria-selected="${t===turno}">${t}</button>`).join('');
+  const adm=$('#adm');adm.className='hb'+(admin?' on':'');adm.innerHTML=CLOUD?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span class="hl">${user?(admin?'Administrador':'Professor(a)'):'Entrar'}</span>`:lockSvg(admin)+`<span class="hl">${admin?'Administrador':'Bloqueado'}</span>`;rodape();adm.setAttribute('aria-label',admin?'Administrador':'Bloqueado');
+  $('#salas').innerHTML=salasList(turno).map(s=>{const n=ativos(s.id).length;return `<button class="tile ${s.id===sel?'on':''}" data-s="${esc(s.id)}"><span class="ic" style="--c:${TCOR[s.turno]||'#8e8e93'}">${TICO[s.turno]||''}</span><span class="tt"><b>${esc(s.nome)}</b><small>${n} aluno${n===1?'':'s'}</small></span><span class="chev"></span></button>`}).join('')+(admin?'<button class="tile add" data-newsala>+ Nova sala</button>':'');
+  const sala=S.salas[sel];
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  $('#tabs').hidden=!sala;
+  document.querySelectorAll('.bar[data-for]').forEach(b=>b.hidden=b.dataset.for!==tab||!sala);
+  $('#addA').hidden=!admin;$('#moveMany').hidden=!admin;$('#date').value=date;
+  if(!sala){
+    $('#head').innerHTML='';
+    $('#view').innerHTML=`<div class="off"><b>Nenhuma sala ${turno==='Manhã'?'de manhã':turno==='Integral'?'integral':'à '+turno.toLowerCase()}</b><p>${admin?'Crie a primeira sala deste turno.':(CLOUD?'Peça ao administrador para criar as salas.':'Entre no modo administrador para criar as salas.')}</p>${CLOUD&&!admin?'':`<p style="margin-top:16px"><button class="btn pri" data-newsala>${admin?'+ Criar sala':'Entrar como administrador'}</button></p>`}</div>`;return;
+  }
+  $('#head').innerHTML=tab==='rel'?`<h1>Alunos faltosos</h1>`:`<h1>${esc(sala.nome)}</h1><span class="sp"></span>${admin?'<button class="btn sm" data-editsala>Editar sala</button>':''}`;
+  const v=$('#view');
+  if(tab==='chamada')renderChamada(v);else if(tab==='alunos')renderAlunos(v);else if(tab==='freq')renderFreq(v);else renderRel(v);
+  const nb=new Set(alertas(salasList().map(s=>s.id),w=>w===semana(today())).map(x=>x.aid)).size;const bg=$('#relBadge');bg.textContent=nb;bg.hidden=!nb;
+}
+function renderChamada(v){
+  const off=semAula(date);
+  if(off){v.innerHTML=`<div class="off"><b>${esc(off)}</b><p>${esc(longDate(date))} — sem aula, não entra na frequência.</p><p style="margin-top:16px"><button class="btn pri" id="goNext">Ir para o próximo dia letivo</button></p></div>`;return}
+  const al=naData(sel,date),c=S.chamadas[chId(sel,date)],m=(c&&c.marcas)||{};
+  const k={P:0,F:0,J:0,T:0};al.forEach(a=>{if(k[m[a.id]]!==undefined)k[m[a.id]]++});const feitos=k.P+k.F+k.J+k.T;
+  if(!al.length){v.innerHTML=`<div class="off"><b>Sala sem alunos</b><p>${admin?'Adicione os alunos para fazer a chamada.':'O administrador precisa cadastrar os alunos desta sala.'}</p>${admin?'<p style="margin-top:16px"><button class="btn pri" data-goalunos>+ Adicionar alunos</button></p>':''}</div>`;return}
+  const al3=unicos(alertas([sel],w=>w===semana(date)));
+  v.innerHTML=`<div class="day" style="margin-bottom:12px"><h2>${esc(longDate(date))}</h2><span class="sp"></span><button class="btn sm" id="allP">Todos presentes</button><button class="btn sm ghost" id="clr">Limpar</button></div>
+  ${al3.length?`<div class="alert noprint">${warn}<div><b>Atenção:</b> ${al3.length>1?'estes alunos chegaram':'chegou'} a 3 faltas seguidas ou na semana — ${al3.map(x=>`<b>${esc(S.alunos[x.aid].nome)}</b> (${alertaCurto(x)})`).join(', ')}.</div><button class="btn sm" data-gorel>Ver relatório</button></div>`:''}
+  <div class="kpis"><div class="kpi"><b>${feitos}/${al.length}</b>marcados</div><div class="kpi p"><b>${k.P}</b>presentes</div><div class="kpi f"><b>${k.F}</b>faltas</div><div class="kpi a"><b>${k.J}</b>justificadas</div><div class="kpi t"><b>${k.T}</b>transferidos</div></div>
+  <div class="prog"><i style="width:${al.length?feitos/al.length*100:0}%"></i></div>
+  <div class="list">${al.map((a,i)=>`<div class="row st ${m[a.id]||''}"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b>${a.matricula?`<small>Matrícula ${esc(a.matricula)}</small>`:''}</span>${admin?`<button class="btn sm ghost" style="padding:4px 6px" data-ta="${esc(a.id)}" aria-label="Trocar ${esc(a.nome)} de sala" title="Trocar de sala">${swap}</button>`:''}<div class="mks" role="group" aria-label="Marcação de ${esc(a.nome)}">${[['P','Presente'],['F','Falta'],['J','Justif.'],['T','Transf.']].map(([x,l])=>`<button class="mk ${x}${m[a.id]===x?' on':''}" data-mk="${x}" data-a="${esc(a.id)}" aria-pressed="${m[a.id]===x}" aria-label="${{P:'Presente',F:'Falta',J:'Falta justificada',T:'Transferido da escola'}[x]}: ${esc(a.nome)}">${x}<span>${l}</span></button>`).join('')}</div></div>`).join('')}</div>
+  <p class="note">P presente · F falta · J falta justificada (não conta como falta) · T transferido (saiu da escola). Toque de novo para desmarcar.</p>`;
+}
+function renderAlunos(v){
+  const q=$('#q').value.trim().toLowerCase(),todos=ativos(sel),sairam=alunosDe(sel).filter(a=>a.saiuEm);
+  const al=todos.filter(a=>!q||a.nome.toLowerCase().includes(q)||(a.matricula||'').toLowerCase().includes(q));
+  v.innerHTML=`${!admin?'<p class="note" style="margin:0 4px 12px">Somente leitura. '+(CLOUD?'Só o administrador altera alunos.':'Entre no modo administrador para alterar alunos.')+'</p>':''}
+  <div class="list">${al.length?al.map(a=>`<div class="row"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b><small>${a.matricula?'Matrícula '+esc(a.matricula):'Sem matrícula'}${a.de?' · veio de '+esc(a.de):''}</small></span>${admin?`<span class="acts"><button class="btn sm" data-ea="${esc(a.id)}">Editar</button><button class="btn sm" data-ta="${esc(a.id)}">Trocar de sala</button><button class="btn sm dan" data-da="${esc(a.id)}">Excluir</button></span>`:''}</div>`).join(''):`<div class="empty">${todos.length?'Nenhum aluno encontrado.':'<h3>Sala sem alunos</h3><p>Dá para colar a lista inteira, um nome por linha.</p>'}</div>`}</div>
+  <p class="note">${todos.length} aluno${todos.length===1?'':'s'} nesta sala.</p>
+  ${sairam.length?`<div class="sec"><h2>Saíram da escola</h2><div class="list">${sairam.map(a=>`<div class="row"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b><small>Transferido em ${dm(a.saiuEm)} · histórico mantido</small></span>${admin?`<span class="acts"><button class="btn sm" data-volta="${esc(a.id)}">Voltar para a lista</button></span>`:''}</div>`).join('')}</div></div>`:''}`;
+}
+function freqData(){
+  const per=$('#per').value;
+  const docs=chamadasLetivas().filter(c=>c.salaId===sel&&(!per||c.data.startsWith(per))&&Object.keys(c.marcas||{}).length);
+  const rows=alunosDe(sel).filter(a=>!a.saiuEm||docs.some(c=>c.marcas[a.id])).map(a=>{let P=0,F=0,J=0,T=0;docs.forEach(c=>{const x=c.marcas[a.id];if(x==='P')P++;else if(x==='F')F++;else if(x==='J')J++;else if(x==='T')T++});const t=P+F;return{a,P,F,J,T,t,pct:t?Math.round(P/t*100):null}});
+  return{rows,docs:docs.sort((a,b)=>b.data.localeCompare(a.data))};
+}
+function renderFreq(v){
+  const months=[...new Set(chamadasLetivas().filter(c=>c.salaId===sel).map(c=>c.data.slice(0,7)))].sort().reverse(),cur=$('#per').value;
+  $('#per').innerHTML='<option value="">Todo o período</option>'+months.map(m=>`<option value="${m}" ${m===cur?'selected':''}>${esc(mesNome(m))}</option>`).join('');
+  const {rows,docs}=freqData(),low=rows.filter(r=>r.pct!==null&&r.pct<75).length;
+  v.innerHTML=`<div class="cards3"><div class="big"><b>${docs.length}</b><span>Dias letivos com chamada</span></div><div class="big f"><b>${low}</b><span>Abaixo de 75%</span></div><div class="big p"><b>${rows.filter(r=>r.pct!==null&&r.pct>=75).length}</b><span>Frequência em dia</span></div></div>
+  <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td>${esc(r.a.nome)}${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
+  <p class="note">Em vermelho, abaixo de 75% — a frequência mínima exigida pela LDB. Fins de semana, feriados e dias marcados como J (justificada) ou T não entram no cálculo.</p>
+  <div class="sec"><h2>Chamadas registradas</h2><div class="list">${docs.length?docs.map(c=>{const k={P:0,F:0,J:0,T:0};Object.values(c.marcas).forEach(x=>{if(k[x]!==undefined)k[x]++});return `<button class="hrow" data-goday="${c.data}"><b>${esc(cap(shortDate(c.data)))}</b><span class="cts"><span style="color:var(--p)">${k.P} P</span><span style="color:var(--f)">${k.F} F</span><span style="color:var(--a)">${k.J} J</span><span style="color:var(--t)">${k.T} T</span></span></button>`}).join(''):'<div class="empty">Nenhuma chamada neste período.</div>'}</div></div>`;
+}
+
+/* ---------- análise de faltas ---------- */
+const WDp=['domingos','segundas','terças','quartas','quintas','sextas','sábados'];
+const wdOf=s=>new Date(s+'T12:00:00').getDay();
+const semana=s=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const semLabel=w=>`${dd(w)} a ${dd(shift(w,4))}`;
+const mesNome=m=>cap(new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}));
+const idsEscopo=e=>e==='sala'?[sel]:salasList(e==='turno'?turno:null).map(s=>s.id);
+function registros(ids){
+  const docs=chamadasLetivas().filter(c=>ids.includes(c.salaId)).sort((a,b)=>a.data.localeCompare(b.data)),out=new Map();
+  for(const c of docs)for(const [aid,x] of Object.entries(c.marcas||{})){if((x!=='P'&&x!=='F')||!S.alunos[aid])continue;if(!out.has(aid))out.set(aid,[]);out.get(aid).push({data:c.data,x,salaId:c.salaId})}
+  return out;
+}
+function alertas(ids,filtro){
+  const res=[];
+  for(const [aid,l] of registros(ids)){
+    const g={};l.forEach(r=>{if(r.x==='F'){const w=semana(r.data);(g[w]=g[w]||[]).push(r.data)}});
+    const its=[];for(const [w,ds] of Object.entries(g))if(ds.length>=3)its.push({aid,tipo:'semana',semana:w,dias:ds});
+    let cur=[];const fecha=()=>{if(cur.length>=3){const ds=cur,m=its.find(x=>x.tipo==='semana'&&ds.every(d=>x.dias.includes(d)));if(m)m.seq=true;else its.push({aid,tipo:'seq',semana:semana(ds[ds.length-1]),semanas:[...new Set(ds.map(semana))],dias:ds})}cur=[]};
+    l.forEach(r=>{if(r.x==='F')cur.push(r.data);else fecha()});fecha();
+    const fin=its.filter(x=>!(x.tipo==='semana'&&!x.seq&&its.some(y=>y.tipo==='seq'&&x.dias.every(d=>y.dias.includes(d)))));
+    for(const x of fin)if(!filtro||(x.semanas||[x.semana]).some(filtro))res.push(x);
+  }
+  return res.sort((a,b)=>b.semana.localeCompare(a.semana)||b.dias.length-a.dias.length);
+}
+const unicos=l=>{const m=new Map();l.forEach(x=>{if(!m.has(x.aid)||m.get(x.aid).dias.length<x.dias.length)m.set(x.aid,x)});return [...m.values()]};
+const alertaCurto=x=>`${x.dias.length} ${x.tipo==='seq'?'seguidas':x.seq?'seguidas na semana':'na semana'}`;
+const alertaDet=x=>x.tipo==='seq'?`Faltas seguidas: ${x.dias.map(dd).join(', ')}`:`Semana de ${semLabel(x.semana)} · faltou ${x.dias.map(dd).join(', ')}${x.seq?' (seguidas)':''}`;
+function padroes(ids){
+  const out=registros(ids),res=[];
+  for(const [aid,l] of out){
+    if(S.alunos[aid].saiuEm)continue;
+    const F=l.filter(r=>r.x==='F');if(F.length<3)continue;
+    const tot=Array(7).fill(0),f=Array(7).fill(0);l.forEach(r=>{const d=wdOf(r.data);tot[d]++;if(r.x==='F')f[d]++});
+    let wd=-1;for(let d=0;d<7;d++)if(f[d]>=3&&f[d]/tot[d]>=.5&&f[d]/F.length>=.4&&(wd<0||f[d]>f[wd]))wd=d;
+    if(wd>=0)res.push({aid,peso:f[wd]/tot[wd],txt:`Costuma faltar às ${WDp[wd]}`,det:`Faltou em ${f[wd]} de ${tot[wd]} ${WDp[wd]} com chamada.`});
+    else{const mf=f[1]+f[5];if(mf>=3&&mf/F.length>=.7)res.push({aid,peso:mf/F.length,txt:'Faltas coladas no fim de semana',det:`${mf} das ${F.length} faltas foram em segundas ou sextas.`})}
+    let run=0;l.forEach(r=>{run=r.x==='F'?run+1:0});
+    if(run>=3)res.push({aid,peso:3,txt:`Está há ${run} chamadas seguidas sem vir`,det:'Pode ser abandono — vale contatar a família.'});
+    const ws=[...new Set(l.map(r=>semana(r.data)))].sort();
+    if(ws.length>=4){const rec=ws.slice(-2),old=ws.slice(0,-2);
+      const taxa=set=>{const rr=l.filter(r=>set.includes(semana(r.data)));return rr.length?rr.filter(r=>r.x==='F').length/rr.length:0};
+      const r1=taxa(old),r2=taxa(rec),nf=l.filter(r=>r.x==='F'&&rec.includes(semana(r.data))).length;
+      if(nf>=2&&r2-r1>=.3)res.push({aid,peso:1+r2-r1,txt:'Faltas aumentando nas últimas 2 semanas',det:`Passou de ${Math.round(r1*100)}% para ${Math.round(r2*100)}% de faltas.`})}
+  }
+  const tt=Array(7).fill(0),ff=Array(7).fill(0);for(const l of out.values())l.forEach(r=>{const d=wdOf(r.data);tt[d]++;if(r.x==='F')ff[d]++});
+  const T=tt.reduce((a,b)=>a+b,0),FF=ff.reduce((a,b)=>a+b,0),turma=[];
+  for(let d=0;d<7;d++){if(!tt[d])continue;const rd=ff[d]/tt[d],resto=(FF-ff[d])/Math.max(1,T-tt[d]);if(ff[d]>=5&&rd>=.1&&rd>=resto*1.5)turma.push({txt:`Mais faltas às ${WDp[d]}`,det:`${Math.round(rd*100)}% de faltas às ${WDp[d]}, contra ${Math.round(resto*100)}% nos outros dias.`})}
+  return{alunos:res.sort((a,b)=>b.peso-a.peso),turma};
+}
+function relData(){
+  const mes=$('#rmes').value||today().slice(0,7),ids=salasList().map(s=>s.id),out=registros(ids);
+  const al=alertas(ids,w=>w.slice(0,7)===mes||shift(w,4).slice(0,7)===mes),pad=padroes(ids).alunos;
+  const fimMes=iso(new Date(+mes.slice(0,4),+mes.slice(5,7),0,12));
+  const ws=[];for(let w=semana(mes+'-01');w<=fimMes;w=shift(w,7))if(shift(w,4)>=mes+'-01')ws.push(w);
+  const atest={};chamadasLetivas().forEach(c=>{if(!c.data.startsWith(mes))return;for(const [aid,x] of Object.entries(c.marcas||{}))if(x==='J')atest[aid]=(atest[aid]||0)+1});
+  const falt=[];
+  for(const [aid,l] of out){
+    const m=l.filter(r=>r.data.startsWith(mes)),F=m.filter(r=>r.x==='F');if(!F.length)continue;
+    const a=S.alunos[aid],sid=a.salaId||m[m.length-1].salaId;
+    falt.push({aid,a,salaId:sid,turno:S.salas[sid]?S.salas[sid].turno:'',F:F.length,dias:F.map(r=>r.data),pct:Math.round((m.length-F.length)/m.length*100),A:atest[aid]||0,
+      al:al.filter(x=>x.aid===aid),pad:pad.filter(x=>x.aid===aid),sem:ws.map(w=>F.filter(r=>semana(r.data)===w).length)});
+  }
+  falt.sort((a,b)=>b.F-a.F||a.pct-b.pct||byName(a.a,b.a));
+  const fer=[...nacionais(+mes.slice(0,4)).filter(h=>h.data.startsWith(mes)&&!S.config.nacOff.includes(h.id)),...munDoAno(+mes.slice(0,4)).filter(h=>h.data.startsWith(mes)||(h.ate||'').startsWith(mes))];
+  return{mes,falt,ws,fer,tot:falt.reduce((n,r)=>n+r.F,0),low:falt.filter(r=>r.pct<75).length,comAl:falt.filter(r=>r.al.length).length,comPad:falt.filter(r=>r.pad.length).length};
+}
+const alertaLongo=x=>alertaCurto(x).replace(/^(\d+) /,'$1 faltas ');
+const obsAluno=r=>[...r.al.map(alertaLongo),...r.pad.map(p=>p.txt),...(r.A?[`${r.A} falta${r.A>1?'s':''} justificada${r.A>1?'s':''}`]:[])];
+function renderRel(v){
+  const ms=new Set([today().slice(0,7)]);chamadasLetivas().forEach(c=>ms.add(c.data.slice(0,7)));
+  const cur=$('#rmes').value||today().slice(0,7);
+  $('#rmes').innerHTML=[...ms].sort().reverse().map(m=>`<option value="${m}" ${m===cur?'selected':''}>${esc(mesNome(m))}</option>`).join('');
+  const R=relData(),fil=$('#rfil').value;
+  const lista=R.falt.filter(r=>fil==='alerta'?r.al.length:fil==='baixa'?r.pct<75:fil==='padrao'?r.pad.length:true);
+  const mx=Math.max(1,...R.falt.flatMap(r=>r.sem));
+  v.innerHTML=`<div class="cards4"><div class="big f"><b>${R.falt.length}</b><span>Alunos faltosos</span></div><div class="big f"><b>${R.tot}</b><span>Faltas no mês</span></div><div class="big f"><b>${R.low}</b><span>Abaixo de 75%</span></div><div class="big t"><b>${R.comAl}</b><span>Com alerta de faltas</span></div></div>
+  <p class="note">Toda a escola · ${esc(mesNome(R.mes))} · só dias letivos${R.fer.length?' · feriados no mês: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
+  <div class="sec" style="margin-top:18px">${lista.length?`<div class="fcs">${lista.map((r,i)=>`<div class="fc${r.pct<75?' low':''}">
+    <div class="fh"><span class="av" style="background:color-mix(in srgb,var(--f) 14%,var(--card));color:var(--f)">${esc(initials(r.a.nome))}</span><span class="fn"><b>${i+1}. ${esc(r.a.nome)}</b><small>${esc(nomeSala(r.salaId))}${r.turno?' · '+esc(r.turno):''}${r.a.saiuEm?' · saiu em '+dm(r.a.saiuEm):''}</small></span>
+    <span class="fnum"><b>${r.F}</b><small>falta${r.F>1?'s':''}</small></span><span class="fnum"><b style="color:${r.pct<75?'var(--f)':'var(--ink)'}">${r.pct}%</b><small>frequência</small></span></div>
+    <div class="wks">${R.ws.map((w,j)=>`<span title="Semana de ${semLabel(w)}"><i style="height:${Math.max(r.sem[j]?14:3,r.sem[j]/mx*100)}%;${r.sem[j]?'':'background:var(--line)'}"></i><small>${dd(w)}</small></span>`).join('')}</div>
+    <div class="dias">${r.dias.map(d=>`<span>${dd(d)}</span>`).join('')}</div>
+    ${obsAluno(r).length?`<div class="tags">${r.al.map(x=>`<span class="tg f">${esc(alertaLongo(x))}</span>`).join('')}${r.pad.map(p=>`<span class="tg t">${esc(p.txt)}</span>`).join('')}${r.A?`<span class="tg a">${r.A} justificada${r.A>1?'s':''}</span>`:''}</div>`:''}
+  </div>`).join('')}</div>`:`<div class="off" style="padding:30px"><p>${R.falt.length?'Nenhum aluno neste filtro.':'Nenhuma falta neste mês.'}</p></div>`}</div>`;
+}
+function relTexto(){
+  const R=relData(),L=[`RELATÓRIO DE ALUNOS FALTOSOS — ${mesNome(R.mes)}`,`${R.falt.length} alunos faltosos · ${R.tot} faltas · ${R.low} abaixo de 75% · ${R.comAl} com alerta`,''];
+  R.falt.forEach((r,i)=>{L.push(`${i+1}. ${r.a.nome} — ${nomeSala(r.salaId)}${r.turno?' ('+r.turno+')':''}`);L.push(`   ${r.F} faltas · frequência ${r.pct}% · dias: ${r.dias.map(dd).join(', ')}`);const o=[...r.al.map(x=>alertaCurto(x)+' — '+alertaDet(x)),...r.pad.map(p=>p.txt+'. '+p.det),...(r.A?[r.A+' falta(s) justificada(s)']:[])];o.forEach(t=>L.push('   • '+t))});
+  if(!R.falt.length)L.push('Nenhuma falta neste mês.');
+  if(R.fer.length){L.push('','FERIADOS NO MÊS (não contam)');R.fer.forEach(h=>L.push(`- ${dd(h.data)}${h.ate?' a '+dd(h.ate):''}: ${h.nome}`))}
+  return L.join('\n');
+}
+
+/* ---------- PDF em formato de painel ---------- */
+const PDFC={m:['#007aff','#ffffff'],t:['#007aff','#ffffff'],n:['#007aff','#ffffff'],i:['#007aff','#ffffff']};
+const CP='#34c759',CF='#ff3b30',CA='#30b0c7',CT='#af52de',INK='#000000',MUTE='#8a8a8e',PANEL='#f2f2f7',TRACK='#e5e5ea';
+const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+let dlNs;
+async function downloadsNs(){
+  if(dlNs!==undefined)return dlNs;
+  if(!(window.claude&&window.claude.use))return dlNs=null;
+  try{dlNs=await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),2500))])}catch(e){dlNs=null}
+  return dlNs;
+}
+function loadJsPDF(){
+  if(window.jspdf)return Promise.resolve();
+  return new Promise((ok,err)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=()=>err(new Error('load'));document.head.appendChild(sc)});
+}
+const pct=v=>v==null?'—':Math.round(v*100)+'%';
+async function gerarPDF(btn){
+  const old=btn.innerHTML;btn.disabled=true;btn.textContent='Gerando PDF…';
+  const fim=()=>{btn.disabled=false;btn.innerHTML=old};
+  try{await loadJsPDF()}catch(e){toast('Sem internet para carregar o gerador de PDF');fim();return}
+  try{
+    const D=relData(),{jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const W=297,H=210,M=12,[BAND,BINK]=PDFC[TN[turno]||'m'];
+    const fill=h=>doc.setFillColor(...hx(h)),txt=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...hx(o.c||INK));doc.text(String(t),x,y,o.a?{align:o.a}:{})};
+    const fit=(t,w,s)=>{doc.setFontSize(s);let x=String(t);while(x.length>1&&doc.getTextWidth(x)>w)x=x.slice(0,-2)+'…';return x};
+    let page=1;
+    const header=sub=>{fill(BAND);doc.rect(0,0,W,24,'F');txt('Relatório de alunos faltosos',M,11,{b:1,s:17,c:BINK});txt(sub,M,18.5,{s:10,c:BINK});txt('Toda a escola',W-M,11,{b:1,s:11,c:BINK,a:'right'});txt('Gerado em '+dm(today()),W-M,18.5,{s:9,c:BINK,a:'right'});txt('Chamada Escolar · página '+page,W-M,H-6,{s:7.5,c:MUTE,a:'right'})};
+    const box=(x,y,w,h,t,sub)=>{fill(PANEL);doc.roundedRect(x,y,w,h,3,3,'F');txt(t,x+5,y+8,{b:1,s:11});if(sub)txt(sub,x+5,y+13,{s:7.5,c:MUTE})};
+    header(mesNome(D.mes)+' · só dias letivos');
+    const kp=[['Alunos faltosos',D.falt.length,CF],['Faltas no mês',D.tot,CF],['Abaixo de 75%',D.low,D.low?CF:INK],['Com alerta de faltas',D.comAl,D.comAl?CF:INK],['Com padrão de falta',D.comPad,CT]];
+    const kw=(W-2*M-4*4)/5;
+    kp.forEach(([l,v,c],i)=>{const x=M+i*(kw+4);fill(PANEL);doc.roundedRect(x,30,kw,24,3,3,'F');fill(c);doc.roundedRect(x,30,2.2,24,1,1,'F');txt(l,x+6,37,{s:8,c:MUTE,b:1});txt(v,x+6,49,{s:20,b:1,c})});
+    // ranking
+    const lw=168,rw=W-2*M-lw-6;
+    box(M,60,lw,138,'Alunos que mais faltaram','Barra = faltas no mês · vermelho = frequência abaixo de 75%');
+    const top=D.falt.slice(0,15),mxf=Math.max(1,...top.map(r=>r.F));
+    if(!top.length)txt('Nenhuma falta neste mês.',M+lw/2,130,{c:MUTE,a:'center',s:10});
+    top.forEach((r,i)=>{const y=78+i*7.9;txt(i+1,M+8,y+3,{s:8,c:MUTE,a:'right'});txt(fit(r.a.nome,54,8.5),M+11,y+3,{s:8.5,b:1});txt(fit(nomeSala(r.salaId),24,7.5),M+67,y+3,{s:7.5,c:MUTE});
+      const bx=M+93,bw=lw-93-26;fill(TRACK);doc.roundedRect(bx,y,bw,4.2,1,1,'F');fill(r.pct<75?CF:'#ff9500');doc.roundedRect(bx,y,Math.max(2,r.F/mxf*bw),4.2,1,1,'F');
+      txt(r.F,M+lw-17,y+3.3,{s:8.5,b:1,c:CF,a:'right'});txt(r.pct+'%',M+lw-5,y+3.3,{s:8,c:r.pct<75?CF:MUTE,a:'right',b:r.pct<75})});
+    // atenção
+    const rx=M+lw+6;box(rx,60,rw,138,'Precisa de atenção','Alertas de 3 faltas e padrões encontrados');
+    const at=D.falt.filter(r=>r.al.length||r.pad.length);let ay=78;
+    if(!at.length)txt('Nenhum alerta ou padrão neste mês.',rx+rw/2,130,{c:MUTE,a:'center',s:9.5});
+    for(const r of at){const items=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])];if(ay+5+items.length*4.5>192){txt(`+ ${at.length-at.indexOf(r)} aluno(s) — veja as próximas páginas`,rx+5,ay+2,{s:8,c:MUTE});break}
+      txt(fit(r.a.nome+' · '+nomeSala(r.salaId),rw-10,9),rx+5,ay,{s:9,b:1});ay+=4.6;items.forEach(([t,c])=>{fill(c);doc.circle(rx+6.5,ay-1.1,1,'F');txt(fit(t,rw-16,8),rx+9,ay,{s:8,c});ay+=4.4});ay+=2.6}
+    // detalhes
+    doc.addPage();page++;header('Ficha dos alunos faltosos — '+mesNome(D.mes));
+    let y=34;
+    const cols=[[M,'Nº',10],[M+10,'Aluno',60],[M+72,'Sala',32],[M+106,'Faltas',14],[M+122,'Freq.',14],[M+138,'Dias das faltas',58],[M+198,'Observações',W-M-(M+198)]];
+    const head=()=>{fill(PANEL);doc.rect(M,y-4.5,W-2*M,7,'F');cols.forEach(([x,l])=>txt(l,x+1,y,{s:8,b:1,c:MUTE}));y+=7};
+    if(!D.falt.length)txt('Nenhuma falta neste mês.',M,y,{s:10,c:MUTE});else head();
+    D.falt.forEach((r,i)=>{
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);
+      const dl=doc.splitTextToSize(r.dias.map(dd).join(', '),cols[5][2]-3),ob=doc.splitTextToSize(obsAluno(r).join(' · ')||'—',cols[6][2]-2),h=Math.max(7,Math.max(dl.length,ob.length)*3.9+3);
+      if(y+h>H-14){doc.addPage();page++;header('Ficha dos alunos faltosos — '+mesNome(D.mes)+' (continuação)');y=34;head()}
+      if(r.pct<75){fill('#fdeeee');doc.rect(M,y-4.3,W-2*M,h,'F')}
+      txt(i+1,M+1,y,{s:9,c:MUTE});txt(fit(r.a.nome,58,9),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),30,8.5),M+73,y,{s:8.5,c:MUTE});txt(r.F,M+107,y,{s:9.5,b:1,c:CF});txt(r.pct+'%',M+123,y,{s:9,b:1,c:r.pct<75?CF:INK});
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(MUTE));doc.text(dl,M+139,y);doc.setTextColor(...hx(r.al.length?CF:INK));doc.text(ob,M+199,y);
+      doc.setDrawColor(...hx(TRACK));doc.line(M,y+h-4.3,W-M,y+h-4.3);y+=h});
+    if(D.fer.length){y+=6;if(y>H-30){doc.addPage();page++;header('Ficha dos alunos faltosos — '+mesNome(D.mes));y=34}txt('Feriados no mês (não contam)',M,y,{b:1,s:11});y+=6;D.fer.forEach(h=>{txt(`${dd(h.data)}${h.ate?' a '+dd(h.ate):''}  ${h.nome}`,M,y,{s:9});y+=5})}
+    const nome=`alunos-faltosos-${D.mes}.pdf`;
+    const ns=await downloadsNs();
+    if(ns){try{await ns.save({filename:nome,data:doc.output('blob')});toast('PDF salvo')}catch(e){if(!e||e.code!=='declined')toast('Não foi possível salvar o PDF aqui')}}
+    else{doc.save(nome);toast('PDF gerado')}
+  }catch(e){console.error(e);toast('Erro ao gerar o PDF')}
+  fim();
+}
+
+/* ---------- banco de dados (Firebase) ---------- */
+const CFG=window.CHAMADA_CONFIG||null,ESC='principal',FBV='10.12.2',COLS=['salas','alunos'];
+let CLOUD=false,user=null,FB=null,db=null,auth=null,unsubs=[],LOCAL_ANTES=null,pendentes=false;
+let shadow={salas:{},alunos:{},chamadas:{},config:''};
+const stable=o=>o===null||typeof o!=='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(stable).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';
+const clean=x=>JSON.parse(JSON.stringify(x));
+const cfgDe=c=>({feriados:(c&&c.feriados)||[],nacOff:(c&&c.nacOff)||[],anos:(c&&c.anos)||{}});
+const isAdminUser=()=>!!(user&&user.email&&CFG&&String(CFG.adminEmail||'').trim().toLowerCase()===user.email.toLowerCase());
+function rodape(){
+  const e=$('#foot');if(!e)return;
+  e.textContent=!CLOUD?'Os dados ficam salvos neste aparelho.':!user?'':!navigator.onLine?'Sem internet — as marcações ficam guardadas aqui e são enviadas quando a conexão voltar.':pendentes?'Salvando no banco de dados…':'Sincronizado com o banco de dados · '+user.email;
+}
+async function startCloud(){
+  if(!CFG||!CFG.firebase||!CFG.firebase.apiKey)return;
+  CLOUD=true;LOCAL_ANTES=ls.get(KEY);
+  S.salas={};S.alunos={};S.chamadas={};S.config=cfgDe();render();showLogin('Conectando…',true);
+  try{const m=await Promise.all(['app','auth','firestore'].map(x=>import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${x}.js`)));FB=Object.assign({},...m)}
+  catch(e){showLogin('Sem internet para conectar ao banco de dados. Verifique a conexão e recarregue a página.',true);return}
+  const app=FB.initializeApp(CFG.firebase);auth=FB.getAuth(app);
+  try{db=FB.initializeFirestore(app,{localCache:FB.persistentLocalCache({tabManager:FB.persistentMultipleTabManager()}),ignoreUndefinedProperties:true})}
+  catch(e){db=FB.initializeFirestore(app,{ignoreUndefinedProperties:true})}
+  FB.onAuthStateChanged(auth,u=>{
+    user=u;admin=isAdminUser();unsubs.forEach(f=>f());unsubs=[];
+    if(u){hideLogin();ouvir()}else{S.salas={};S.alunos={};S.chamadas={};S.config=cfgDe();showLogin('')}
+    render();
+  });
+}
+const dref=(...p)=>FB.doc(db,'escolas',ESC,...p);
+function ouvir(){
+  let faltam=4;const pronto=()=>{if(--faltam===0){render();oferecerEnvio()}};
+  const erro=e=>toast(e&&e.code==='permission-denied'?'Sem permissão para ler os dados — confira as regras do Firestore.':'Erro ao ler o banco de dados',6000);
+  const meta=m=>{pendentes=m.hasPendingWrites;rodape()};
+  for(const col of COLS){let f=true;
+    unsubs.push(FB.onSnapshot(FB.collection(db,'escolas',ESC,col),{includeMetadataChanges:true},snap=>{
+      const m={},sh={};snap.forEach(d=>{const v=d.data();m[d.id]=v;sh[d.id]=stable(v)});S[col]=m;shadow[col]=sh;meta(snap.metadata);if(f){f=false;pronto()}render();
+    },erro))}
+  let f1=true;
+  unsubs.push(FB.onSnapshot(FB.collection(db,'escolas',ESC,'chamadas'),{includeMetadataChanges:true},snap=>{
+    const m={},sh={};
+    snap.forEach(d=>{const v=d.data();for(const [dia,o] of Object.entries(v.dias||{})){if(!o||!v.salaId)continue;const k=v.salaId+'_'+dia,c={salaId:v.salaId,data:dia,marcas:o.marcas||{},em:o.em||0};m[k]=c;sh[k]=stable(c)}});
+    S.chamadas=m;shadow.chamadas=sh;meta(snap.metadata);if(f1){f1=false;pronto()}render();
+  },erro));
+  let f2=true;
+  unsubs.push(FB.onSnapshot(dref('config','calendario'),d=>{S.config=cfgDe(d.exists()?d.data():null);shadow.config=stable(S.config);if(f2){f2=false;pronto()}render()},erro));
+}
+function syncDiff(){
+  if(!db||!user)return;
+  const ops=[];
+  for(const col of COLS){const cur=S[col],sh=shadow[col];
+    for(const id in cur){const j=stable(cur[id]);if(sh[id]!==j){const v=clean(cur[id]);ops.push(b=>b.set(dref(col,id),v));sh[id]=j}}
+    for(const id of Object.keys(sh))if(!(id in cur)){ops.push(b=>b.delete(dref(col,id)));delete sh[id]}}
+  const dia=(k,c)=>{const i=k.lastIndexOf('_'),sid=k.slice(0,i),d=k.slice(i+1),r=dref('chamadas',sid+'_'+d.slice(0,7)),fp=new FB.FieldPath('dias',d);
+    const val=c?{marcas:clean(c.marcas||{}),em:c.em||Date.now()}:FB.deleteField();
+    ops.push(b=>b.set(r,{salaId:sid,mes:d.slice(0,7),dias:{[d]:val}},{mergeFields:['salaId','mes',fp]}))};
+  const sh=shadow.chamadas,cur=S.chamadas;
+  for(const k in cur){const j=stable(cur[k]);if(sh[k]!==j){dia(k,cur[k]);sh[k]=j}}
+  for(const k of Object.keys(sh))if(!(k in cur)){dia(k,null);delete sh[k]}
+  const cfg=cfgDe(S.config),cj=stable(cfg);
+  if(cj!==shadow.config){const v=clean(cfg);ops.push(b=>b.set(dref('config','calendario'),v));shadow.config=cj}
+  for(let i=0;i<ops.length;i+=400){const b=FB.writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));
+    b.commit().catch(e=>toast(e&&e.code==='permission-denied'?'Sem permissão: só o administrador pode alterar isso.':'Não foi possível salvar no banco de dados',6000))}
+}
+function temDadosLocais(){const L=LOCAL_ANTES;return !!(L&&(Object.keys(L.salas||{}).length||Object.keys(L.alunos||{}).length))}
+function oferecerEnvio(){
+  if(!admin||!temDadosLocais()||Object.keys(S.salas).length||Object.keys(S.alunos).length)return;
+  const L=LOCAL_ANTES;
+  modal(`<h3>Enviar os dados deste aparelho?</h3><p>O banco de dados está vazio. Este aparelho tem ${Object.keys(L.salas||{}).length} sala(s), ${Object.keys(L.alunos||{}).length} aluno(s) e ${Object.keys(L.chamadas||{}).length} chamada(s) salvas. Quer enviar tudo para o banco?</p>
+  <div class="foot"><button type="button" class="btn ghost" data-x>Agora não</button><button class="btn pri" type="submit">Enviar</button></div>`,()=>enviarLocais());
+}
+function enviarLocais(){
+  const L=LOCAL_ANTES||{};
+  Object.assign(S.salas,clean(L.salas||{}));Object.assign(S.alunos,clean(L.alunos||{}));
+  for(const [k,c] of Object.entries(L.chamadas||{})){const m={};for(const [a,x] of Object.entries(c.marcas||{}))m[a]=x==='A'?'J':x;S.chamadas[k]={salaId:c.salaId,data:c.data,marcas:m,em:c.em||Date.now()}}
+  const lc=cfgDe(L.config);S.config={feriados:[...S.config.feriados,...lc.feriados.filter(h=>!S.config.feriados.some(x=>x.id===h.id))],nacOff:[...new Set([...S.config.nacOff,...lc.nacOff])],anos:{...lc.anos,...S.config.anos}};
+  persist();render();toast('Dados enviados para o banco de dados',4000);
+}
+function showLogin(msg,busy){
+  const L=$('#login');L.hidden=false;$('#lerr').textContent=msg||'';
+  L.querySelectorAll('input,button').forEach(x=>x.disabled=!!busy);
+}
+function hideLogin(){$('#login').hidden=true}
+function contaMenu(){
+  modal(`<h3>Conta</h3><p>${esc(user?user.email:'')}<br><b style="color:var(--ink)">${admin?'Administrador':'Professor(a)'}</b>${admin?'':'<br>Você pode fazer a chamada e ver os relatórios. Salas, alunos e calendário só o administrador altera.'}</p>
+  ${admin&&temDadosLocais()?'<button type="button" class="btn" id="upLocal" style="width:100%;min-height:44px;margin-top:10px">Enviar dados salvos neste aparelho</button>':''}
+  <div class="foot"><button type="button" class="btn dan l" id="sair">Sair</button><button type="button" class="btn pri" data-x>OK</button></div>`,()=>{});
+  $('#sair').onclick=()=>{close();FB.signOut(auth)};
+  const up=$('#upLocal');if(up)up.onclick=()=>{close();enviarLocais()};
+}
+
+/* ---------- diálogos ---------- */
+function modal(html,onSubmit,wide){
+  const dl=$('#dlg');dl.className='dlg'+(wide?' wide':'');dl.innerHTML=`<form novalidate>${html}</form>`;$('#ov').hidden=false;
+  const f=dl.querySelector('form'),first=f.querySelector('input:not([type=checkbox]),textarea,select');if(first)setTimeout(()=>first.focus(),60);
+  f.addEventListener('submit',async e=>{e.preventDefault();for(const el of f.querySelectorAll('[required]'))if(!el.value.trim()){el.focus();return}const r=await onSubmit(new FormData(f),e.submitter);if(r!==false)close()});
+  f.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',close));
+  return f;
+}
+function close(){$('#ov').hidden=true;$('#dlg').innerHTML=''}
+let ferAno=null;
+const anoCfg=y=>(S.config.anos||{})[y]||{};
+function diasLetivosPrevistos(y){const c=anoCfg(y);if(!c.inicio||!c.fim)return null;let n=0;for(let d=c.inicio;d<=c.fim;d=shift(d,1))if(letivo(d))n++;return n}
+function feriadosView(yy){
+  const y=yy||ferAno||+(date.slice(0,4));ferAno=y;
+  const nac=nacionais(y),todos=munDoAno(y),mun=todos.filter(h=>h.tipo!=='ferias'),fer=todos.filter(h=>h.tipo==='ferias'),c=anoCfg(y),prev=diasLetivosPrevistos(y),dis=admin?'':'disabled';
+  const linha=(h,extra)=>`<div class="fer"><span class="d">${dd(h.data)}</span><span class="nm">${esc(h.nome)}${h.ate?` <small>até ${dd(h.ate)}</small>`:''}${extra||''}</span>${admin?`<button type="button" class="btn sm dan" data-delfer="${esc(h.id)}">Excluir</button>`:''}</div>`;
+  const f=modal(`<div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;text-align:left">Calendário escolar</h3><span class="sp"></span><button type="button" class="btn sm" id="fyPrev" aria-label="Ano anterior">‹</button><b style="font-size:20px;min-width:52px;text-align:center">${y}</b><button type="button" class="btn sm" id="fyNext" aria-label="Próximo ano">›</button></div>
+  <p style="margin-top:10px">Fora do ano letivo, nas férias, nos fins de semana e nos feriados não há chamada, e esses dias não entram na frequência nem nos alertas.${admin?'':CLOUD?' Só o administrador edita.':' Entre no modo administrador para editar.'}</p>
+  <h4>Ano letivo de ${y}</h4>
+  <div class="two" style="background:var(--card);border-radius:10px;padding:6px 14px 12px"><div><label for="ali" style="margin-left:0">Início das aulas</label><input id="ali" type="date" value="${c.inicio||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div><div><label for="alf" style="margin-left:0">Fim das aulas</label><input id="alf" type="date" value="${c.fim||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div></div>
+  <p class="note" style="text-align:left">${prev!=null?`<b style="color:${prev>=200?'var(--p)':'var(--o)'}">${prev} dias letivos previstos</b> em ${y} (a LDB exige pelo menos 200), já descontando fins de semana, feriados e férias.`:'Defina o início e o fim para o app contar os dias letivos previstos.'}</p>
+  <h4>Férias e recessos de ${y}</h4><div>${fer.length?fer.map(h=>linha(h)).join(''):`<div class="fer"><span class="nm" style="color:var(--mute)">Nenhum período cadastrado.</span></div>`}</div>
+  ${admin?'':CLOUD?'<p class="note" style="text-align:left">Só o administrador cadastra férias.</p>':'<button type="button" class="btn" id="ferAdm2" style="width:100%;min-height:44px;margin-top:8px">Entrar como administrador para definir ano letivo e férias</button>'}
+  ${admin?`<div style="background:var(--card);border-radius:10px;padding:4px 14px 14px;margin-top:8px"><label for="vnm" style="margin-left:0">Nome</label><input id="vnm" maxlength="60" placeholder="Ex.: Férias de julho" style="background:var(--fill)">
+  <div class="two"><div><label for="v1" style="margin-left:0">De</label><input id="v1" type="date" style="background:var(--fill)"></div><div><label for="v2" style="margin-left:0">Até</label><input id="v2" type="date" style="background:var(--fill)"></div></div>
+  <div class="err" id="verr" style="margin-left:0"></div><button type="button" class="btn pri" id="vAdd" style="width:100%;min-height:44px">Adicionar período</button></div>`:''}
+  <h4>Feriados nacionais de ${y}</h4><div>${nac.map(h=>`<label class="fer"><span class="d">${dd(h.data)}</span><span class="nm">${esc(h.nome)}${['carnaval-seg','carnaval-ter'].includes(h.id)?' <small>ponto facultativo</small>':''}</span><input type="checkbox" data-nac="${h.id}" ${S.config.nacOff.includes(h.id)?'':'checked'} ${dis} aria-label="Sem aula em ${esc(h.nome)}"></label>`).join('')}</div>
+  <p class="note" style="text-align:left">Desligue um feriado se a escola tiver aula nesse dia (vale para todos os anos).</p>
+  <h4>Feriados municipais de ${y}</h4><div>${mun.length?mun.map(h=>linha(h,h.anual?' <small>· todo ano</small>':'')).join(''):`<div class="fer"><span class="nm" style="color:var(--mute)">Nenhum feriado municipal.</span></div>`}</div>
+  ${admin?`<div style="background:var(--card);border-radius:10px;padding:4px 14px 14px;margin-top:8px"><label for="fnm" style="margin-left:0">Nome</label><input id="fnm" maxlength="60" placeholder="Ex.: Aniversário da cidade" style="background:var(--fill)">
+  <div class="two"><div><label for="fd1" style="margin-left:0">Data</label><input id="fd1" type="date" style="background:var(--fill)"></div><div><label for="fd2" style="margin-left:0">Até (opcional)</label><input id="fd2" type="date" style="background:var(--fill)"></div></div>
+  <label class="fer" style="padding:12px 0 4px;background:none;border:0"><span class="nm">Repete todo ano</span><input type="checkbox" id="fan"></label>
+  <div class="err" id="ferr" style="margin-left:0"></div><button type="button" class="btn pri" id="fAdd" style="width:100%;min-height:44px">Adicionar feriado</button></div>`:''}
+  <div class="foot">${admin||CLOUD?'':'<button type="button" class="btn l" id="ferAdm">Entrar como administrador</button>'}<button type="button" class="btn pri" data-x>OK</button></div>`,()=>false,true);
+  const q=id=>f.querySelector('#'+id),again=()=>{persist();render();feriadosView(y)};
+  q('fyPrev').onclick=()=>feriadosView(y-1);q('fyNext').onclick=()=>feriadosView(y+1);
+  const salvaAno=()=>{const i=q('ali').value,fi=q('alf').value;if(i&&fi&&fi<i){toast('O fim das aulas é antes do início');return}S.config.anos=S.config.anos||{};S.config.anos[y]={...(i?{inicio:i}:{}),...(fi?{fim:fi}:{})};again();toast('Ano letivo salvo')};
+  if(admin){q('ali').addEventListener('change',salvaAno);q('alf').addEventListener('change',salvaAno);
+    q('vAdd').onclick=()=>{const nome=q('vnm').value.trim()||'Férias',a=q('v1').value,b=q('v2').value;if(!a||!b){q('verr').textContent='Preencha as datas de início e fim.';return}if(b<a){q('verr').textContent='A data final é antes da inicial.';return}S.config.feriados.push({id:uid(),nome:nome.slice(0,60),data:a,ate:b,tipo:'ferias'});toast('Período adicionado');ferAno=+a.slice(0,4);again()};
+    q('fAdd').onclick=()=>{const nome=q('fnm').value.trim(),a=q('fd1').value,b=q('fd2').value;if(!nome||!a){q('ferr').textContent='Preencha o nome e a data.';return}if(b&&b<a){q('ferr').textContent='A data final é antes da inicial.';return}S.config.feriados.push({id:uid(),nome:nome.slice(0,60),data:a,...(b&&b!==a?{ate:b}:{}),...(q('fan').checked?{anual:true}:{})});toast('Feriado adicionado');ferAno=+a.slice(0,4);again()};
+  }
+  f.querySelectorAll('[data-nac]').forEach(cb=>cb.addEventListener('change',()=>{if(!admin)return;const id=cb.dataset.nac,off=S.config.nacOff;if(cb.checked)S.config.nacOff=off.filter(x=>x!==id);else if(!off.includes(id))off.push(id);again()}));
+  f.querySelectorAll('[data-delfer]').forEach(b=>b.addEventListener('click',()=>{S.config.feriados=S.config.feriados.filter(h=>h.id!==b.dataset.delfer);toast('Excluído');again()}));
+  const fa=q('ferAdm');if(fa)fa.onclick=()=>{close();unlock(()=>feriadosView(y))};
+  const fa2=q('ferAdm2');if(fa2)fa2.onclick=()=>{close();unlock(()=>feriadosView(y))};
+}
+function salaForm(id){
+  const s=id?S.salas[id]:{nome:'',turno};const n=id?alunosDe(id).length:0;
+  modal(`<h3>${id?'Editar sala':'Nova sala'}</h3><label for="fn">Nome da sala</label><input id="fn" name="nome" required maxlength="60" value="${esc(s.nome)}" placeholder="Ex.: 7º ano B">
+  <label for="ft">Turno</label><select id="ft" name="turno">${TURNOS.map(t=>`<option ${t===s.turno?'selected':''}>${t}</option>`).join('')}</select>
+  <div class="foot">${id?'<button type="submit" class="btn dan l" name="del" value="1">Excluir sala</button>':''}<button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Salvar</button></div>`,(fd,sub)=>{
+    if(sub&&sub.name==='del'){setTimeout(()=>delSala(id,n),0);return}
+    const nid=id||uid(),t=String(fd.get('turno'));
+    save('salas',nid,{...(id?S.salas[id]:{criada:Date.now()}),nome:String(fd.get('nome')).trim(),turno:t});
+    turno=t;ls.set('cham-turno',t);sel=nid;ls.set('cham-sel',nid);render();toast(id?'Sala atualizada':'Sala criada');
+  });
+}
+function delSala(id,n){
+  modal(`<h3>Excluir “${esc(S.salas[id].nome)}”?</h3><p>${n?`Esta sala tem ${n} aluno${n>1?'s':''}. Eles e todo o histórico de chamadas da sala serão apagados. Para manter os alunos, transfira-os antes.`:'O histórico de chamadas desta sala também será apagado.'}</p>
+  <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" style="background:var(--f);color:#fff" type="submit">Excluir de vez</button></div>`,()=>{
+    alunosDe(id).forEach(a=>delete S.alunos[a.id]);Object.keys(S.chamadas).forEach(k=>{if(S.chamadas[k].salaId===id)delete S.chamadas[k]});delete S.salas[id];
+    sel=null;persist();render();toast('Sala excluída');
+  });
+}
+function addAlunos(){
+  modal(`<h3>Adicionar alunos</h3><p>Um nome por linha — dá para colar a lista inteira.</p><label for="fa">Nomes</label><textarea id="fa" name="nomes" required placeholder="Ana Beatriz Souza&#10;Bruno Lima&#10;Carla Mendes"></textarea>
+  <label for="fm">Matrícula (quando for um aluno só)</label><input id="fm" name="mat" maxlength="30">
+  <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Adicionar</button></div>`,fd=>{
+    const ns=String(fd.get('nomes')).split('\n').map(s=>s.trim()).filter(Boolean),mat=ns.length===1?String(fd.get('mat')).trim():'';
+    ns.forEach(n=>S.alunos[uid()]={nome:n.slice(0,80),matricula:mat,salaId:sel,criado:Date.now()});persist();render();
+    toast(ns.length===1?'Aluno adicionado':ns.length+' alunos adicionados');
+  });
+}
+function editAluno(id){
+  const a=S.alunos[id];
+  modal(`<h3>Editar aluno</h3><label for="en">Nome</label><input id="en" name="nome" required maxlength="80" value="${esc(a.nome)}"><label for="em">Matrícula</label><input id="em" name="mat" maxlength="30" value="${esc(a.matricula||'')}">
+  <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Salvar</button></div>`,fd=>{save('alunos',id,{...a,nome:String(fd.get('nome')).trim(),matricula:String(fd.get('mat')).trim()});toast('Aluno atualizado')});
+}
+function transferAluno(id){
+  const a=S.alunos[id],outras=salasList().filter(s=>s.id!==a.salaId);
+  if(!outras.length){modal(`<h3>Trocar de sala</h3><p>Crie outra sala primeiro para trocar ${esc(a.nome)} de sala.</p><div class="foot"><button type="submit" class="btn pri">Entendi</button></div>`,()=>{});return}
+  modal(`<h3>Trocar ${esc(a.nome)} de sala</h3><p>Agora em ${esc(nomeSala(a.salaId))}.</p><label for="td">Para a sala</label><select id="td" name="para">${TURNOS.map(t=>{const ss=outras.filter(s=>s.turno===t);return ss.length?`<optgroup label="${t}">${ss.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('')}</optgroup>`:''}).join('')}</select>
+  <p class="note" style="margin-left:0">As chamadas já feitas continuam no histórico da sala atual.</p>
+  <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Trocar de sala</button></div>`,fd=>{
+    const para=String(fd.get('para'));if(!S.salas[para])return false;
+    save('alunos',id,{...a,salaId:para,de:nomeSala(a.salaId),transferidoEm:today()});toast(a.nome+' agora está no '+S.salas[para].nome);
+  });
+}
+function moveMany(){
+  const al=ativos(sel),outras=salasList().filter(s=>s.id!==sel);
+  if(!outras.length){modal(`<h3>Trocar alunos de sala</h3><p>Crie outra sala primeiro.</p><div class="foot"><button type="submit" class="btn pri">Entendi</button></div>`,()=>{});return}
+  if(!al.length){toast('Esta sala não tem alunos');return}
+  const f=modal(`<h3>Trocar alunos de sala</h3><p>Marque os alunos do ${esc(nomeSala(sel))} que vão mudar de sala.</p>
+  <label for="mvp">Para a sala</label><select id="mvp" name="para">${TURNOS.map(t=>{const ss=outras.filter(s=>s.turno===t);return ss.length?`<optgroup label="${t}">${ss.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('')}</optgroup>`:''}).join('')}</select>
+  <h4 style="display:flex;align-items:center">Alunos<span class="sp"></span><button type="button" class="btn sm ghost" id="mvAll">Marcar todos</button></h4>
+  <div>${al.map(a=>`<label class="fer"><input type="checkbox" name="a" value="${esc(a.id)}"><span class="nm">${esc(a.nome)}</span></label>`).join('')}</div>
+  <div class="err" id="merr"></div>
+  <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Trocar de sala</button></div>`,fd=>{
+    const ids=fd.getAll('a').map(String).filter(id=>S.alunos[id]),para=String(fd.get('para'));
+    if(!ids.length){$('#merr').textContent='Marque pelo menos um aluno.';return false}
+    if(!S.salas[para])return false;
+    const de=nomeSala(sel);ids.forEach(id=>{S.alunos[id]={...S.alunos[id],salaId:para,de,transferidoEm:today()}});persist();render();
+    toast(`${ids.length} aluno${ids.length>1?'s':''} ${ids.length>1?'foram':'foi'} para o ${S.salas[para].nome}`);
+  },true);
+  f.querySelector('#mvAll').onclick=()=>{const cbs=[...f.querySelectorAll('input[name=a]')],all=cbs.every(c=>c.checked);cbs.forEach(c=>c.checked=!all)};
+}
+function delAluno(id){
+  const a=S.alunos[id];
+  modal(`<h3>Excluir ${esc(a.nome)}?</h3><p>O aluno sai da lista e da frequência.</p><div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" style="background:var(--f);color:#fff" type="submit">Excluir</button></div>`,()=>{save('alunos',id,null);toast('Aluno excluído')});
+}
+
+/* ---------- chamada ---------- */
+function setMarcas(f){
+  const id=chId(sel,date),c=S.chamadas[id]||{},marcas=f({...(c.marcas||{})});
+  save('chamadas',id,{salaId:sel,data:date,marcas,em:Date.now()});
+}
+function mark(aid,x){
+  if(semAula(date))return;
+  const antes=((S.chamadas[chId(sel,date)]||{}).marcas||{})[aid];
+  setMarcas(m=>{if(m[aid]===x)delete m[aid];else m[aid]=x;return m});
+  const a=S.alunos[aid];if(!a)return;
+  if(x==='F'&&antes!=='F'){
+    const l=chamadasLetivas().filter(c=>c.salaId===sel&&c.marcas&&(c.marcas[aid]==='P'||c.marcas[aid]==='F')).sort((p,q)=>p.data.localeCompare(q.data)).map(c=>({data:c.data,x:c.marcas[aid]}));
+    const i=l.findIndex(r=>r.data===date);let seq=0;if(i>=0){let j=i;while(j>=0&&l[j].x==='F'){seq++;j--}j=i+1;while(j<l.length&&l[j].x==='F'){seq++;j++}}
+    const w=semana(date),n=l.filter(r=>r.x==='F'&&semana(r.data)===w).length;
+    if(seq>=3)toast(`Atenção: ${a.nome} já tem ${seq} faltas seguidas`,5000);else if(n>=3)toast(`Atenção: ${a.nome} já faltou ${n} vezes nesta semana`,5000);
+  }
+  if(x==='T'&&antes!=='T'&&!a.saiuEm)perguntaSaida(aid);
+  else if(antes==='T'&&a.saiuEm===date&&(admin||!CLOUD)){S.alunos[aid]={...a};delete S.alunos[aid].saiuEm;persist();render();toast(a.nome+' voltou para a lista')}
+}
+function perguntaSaida(aid){
+  const a=S.alunos[aid];
+  modal(`<h3>Tirar ${esc(a.nome)} da lista?</h3><p>A partir de amanhã o aluno não aparece mais na chamada desta sala. O histórico continua guardado na Frequência.</p>${admin?'':'<p>É preciso a senha de administrador.</p>'}
+  <div class="foot"><button type="button" class="btn ghost" data-x>Manter na lista</button><button class="btn pri" type="submit">Sim, tirar da lista</button></div>`,()=>{
+    setTimeout(()=>needAdmin(()=>{save('alunos',aid,{...S.alunos[aid],saiuEm:date});toast(a.nome+' saiu da lista')}),0);
+  });
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||t.closest('#dlg'))return;bump();
+  const d=t.dataset;
+  if(d.turno){turno=d.turno;ls.set('cham-turno',turno);sel=null;fixSel();ls.set('cham-sel',sel);render();return}
+  if(d.s){sel=d.s;ls.set('cham-sel',sel);render();return}
+  if(d.t){tab=d.t;render();return}
+  if('newsala' in d)return needAdmin(()=>salaForm(null));
+  if('editsala' in d)return needAdmin(()=>salaForm(sel));
+  if('goalunos' in d){tab='alunos';render();return needAdmin(addAlunos)}
+  if('gorel' in d){tab='rel';$('#rfil').value='alerta';render();return}
+  if(d.goday){date=d.goday;tab='chamada';render();scrollTo({top:0,behavior:'smooth'});return}
+  if(d.mk)return mark(d.a,d.mk);
+  if(d.ea)return needAdmin(()=>editAluno(d.ea));
+  if(d.ta)return needAdmin(()=>transferAluno(d.ta));
+  if(d.da)return needAdmin(()=>delAluno(d.da));
+  if(d.volta)return needAdmin(()=>{const a={...S.alunos[d.volta]};delete a.saiuEm;save('alunos',d.volta,a);toast(a.nome+' voltou para a lista')});
+  if(t.id==='goNext'){date=proxLetivo(date,1);render();return}
+  if(t.id==='allP'){const m={};naData(sel,date).forEach(a=>m[a.id]='P');setMarcas(()=>m);return}
+  if(t.id==='clr'){if(S.chamadas[chId(sel,date)])modal(`<h3>Limpar a chamada deste dia?</h3><p>As marcações de ${esc(longDate(date))} serão apagadas.</p><div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Limpar</button></div>`,()=>save('chamadas',chId(sel,date),null));return}
+});
+$('#adm').onclick=()=>CLOUD?(user?contaMenu():showLogin('')):(admin?adminMenu():unlock());
+$('#lform').addEventListener('submit',async e=>{e.preventDefault();const m=$('#lmail').value.trim(),pw=$('#lpass').value;if(!m||!pw){$('#lerr').textContent='Preencha o e-mail e a senha.';return}$('#lbtn').disabled=true;$('#lerr').textContent='';try{await FB.signInWithEmailAndPassword(auth,m,pw);$('#lpass').value=''}catch(err){const c=err&&err.code||'';$('#lerr').textContent=c.includes('invalid')||c.includes('wrong-password')||c.includes('user-not-found')?'E-mail ou senha incorretos.':c.includes('too-many')?'Muitas tentativas. Espere alguns minutos.':c.includes('network')?'Sem internet.':'Não foi possível entrar.'}$('#lbtn').disabled=false});
+$('#lforgot').onclick=async()=>{const m=$('#lmail').value.trim();if(!m){$('#lerr').textContent='Digite seu e-mail acima e toque de novo.';return}try{await FB.sendPasswordResetEmail(auth,m);$('#lerr').textContent='';toast('Enviamos um e-mail para você criar uma nova senha',5000)}catch(err){$('#lerr').textContent='Não foi possível enviar o e-mail.'}};
+window.addEventListener('online',rodape);window.addEventListener('offline',rodape);
+$('#ferBtn').onclick=()=>{ferAno=null;feriadosView()};
+$('#date').addEventListener('change',e=>{if(e.target.value){date=e.target.value;render()}});
+$('#prev').onclick=()=>{date=proxLetivo(date,-1);render()};
+$('#next').onclick=()=>{date=proxLetivo(date,1);render()};
+$('#today').onclick=()=>{date=today();render()};
+$('#addA').onclick=()=>needAdmin(addAlunos);
+$('#moveMany').onclick=()=>needAdmin(moveMany);
+$('#q').addEventListener('input',render);
+$('#per').addEventListener('change',render);
+$('#rmes').addEventListener('change',render);
+$('#rfil').addEventListener('change',render);
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&admin&&!CLOUD)lock()});
+$('#copy').onclick=async()=>{
+  const {rows}=freqData(),s=S.salas[sel];
+  const txt=['Sala\tTurno\tNº\tAluno\tPresenças\tFaltas\tJustificadas\tTransferido\tFrequência %',...rows.map((r,i)=>[s.nome,s.turno,i+1,r.a.nome,r.P,r.F,r.J,r.T,r.pct??''].join('\t'))].join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Tabela copiada — cole no Numbers ou Excel')}catch(err){toast('Não foi possível copiar')}
+};
+$('#rcopy').onclick=async()=>{try{await navigator.clipboard.writeText(relTexto());toast('Relatório copiado — cole no Pages, Notas ou e-mail')}catch(e){toast('Não foi possível copiar')}};
+$('#rpdf').onclick=e=>gerarPDF(e.currentTarget);
+render();startCloud();
+}
+</script>
+</body>
+</html>
