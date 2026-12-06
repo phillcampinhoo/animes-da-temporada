@@ -2,23 +2,29 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Qualquer pessoa com conta (criada por você no Firebase) pode entrar.
+    // Qualquer aparelho entra sozinho (acesso anônimo). Login com e-mail só para o administrador.
     function logado() { return request.auth != null; }
 
-    // Só você altera salas, alunos e calendário. TROQUE pelo seu e-mail.
     function admin() {
-      return logado() && request.auth.token.email.lower() == 'phillcampinho@gmail.com';
+      return logado() && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'phillcampinho@gmail.com';
     }
 
-    // Chamadas: todos os professores logados leem e marcam.
+    // Código da escola (guardado em forma embaralhada). Sem o código, nada é lido nem alterado.
+    function codigoOk(escola) { return escola == 'ea9d6ced0cd95794b28a1d0e4'; }
+
+    // Pasta antiga, usada antes do código. Só o administrador acessa, para mover os dados.
+    function antigaAdmin(escola) { return escola == 'principal' && admin(); }
+
+    // Chamadas: quem tem o código lê e marca.
     match /escolas/{escola}/chamadas/{doc} {
-      allow read, write: if logado();
+      allow read, write: if (logado() && codigoOk(escola)) || antigaAdmin(escola);
     }
 
-    // Salas, alunos e calendário: todos leem, só o administrador altera.
+    // Salas, alunos e calendário: quem tem o código lê; só o administrador altera.
     match /escolas/{escola}/{colecao}/{doc} {
-      allow read: if logado();
-      allow write: if admin();
+      allow read: if (logado() && codigoOk(escola)) || antigaAdmin(escola);
+      allow write: if admin() && (codigoOk(escola) || escola == 'principal');
     }
   }
 }

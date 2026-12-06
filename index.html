@@ -138,6 +138,7 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}td.low{color:
 .err{color:var(--f);font-size:14px;min-height:20px;margin:8px 14px 0}
 .toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);color:var(--ink);padding:12px 20px;border-radius:999px;z-index:10;font-size:15px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.18);max-width:calc(100% - 32px);text-align:center}
 .foot-note{text-align:center;font-size:12px;color:var(--mute);padding:0 16px 30px}
+#codigo{position:fixed;inset:0;z-index:21;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
 #login{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
 .lg{width:min(380px,100%);text-align:center;display:flex;flex-direction:column;gap:10px}.lg h1{margin:0;font-size:34px;font-weight:700}.lg p{margin:0 0 10px;color:var(--mute);font-size:15px}
 .lgbox{background:var(--card);border-radius:12px;overflow:hidden;text-align:left}.lgbox input{width:100%;border-radius:0;background:none;min-height:50px;padding:12px 16px;font-size:17px}.lgbox input+input{border-top:.5px solid var(--line)}
@@ -243,6 +244,13 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}td.low{color:
   <div id="view"></div>
 </div></main>
 <p class="foot-note" id="foot">Os dados ficam salvos neste aparelho.</p>
+<div id="codigo" hidden><form class="lg" id="cform" novalidate>
+  <div class="logo" style="justify-content:center;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:56px;height:56px;padding:12px;border-radius:14px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+  <h1>Código da escola</h1><p>Peça o código ao administrador. Ele é pedido só uma vez neste aparelho.</p>
+  <div class="lgbox"><input id="ccod" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Código"></div>
+  <div class="err" id="cerr" style="text-align:center;margin:10px 0 0"></div>
+  <button class="btn pri" type="submit">Continuar</button>
+</form></div>
 <div id="login" hidden><form class="lg" id="lform" novalidate>
   <div class="logo" style="justify-content:center;font-size:28px;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:56px;height:56px;padding:10px;border-radius:14px"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
   <h1>Administrador</h1><p>Entre para cadastrar e alterar salas, alunos e calendário. Para fazer a chamada não precisa entrar.</p>
@@ -581,7 +589,13 @@ async function gerarPDF(btn){
 }
 
 /* ---------- banco de dados (Firebase) ---------- */
-const CFG=window.CHAMADA_CONFIG||null,ESC='principal',FBV='10.12.2',COLS=['salas','alunos'];
+const CFG=window.CHAMADA_CONFIG||null,FBV='10.12.2',COLS=['salas','alunos'];
+let ESC=null;
+const normCod=c=>String(c||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'');
+async function escDe(c){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chamada-escola:'+normCod(c)));return 'e'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24)}
+function showCodigo(msg){const C=$('#codigo');C.hidden=false;$('#cerr').textContent=msg||'';setTimeout(()=>$('#ccod').focus(),60)}
+function trocarCodigo(msg){try{localStorage.removeItem('cham-esc')}catch(e){}ESC=null;unsubs.forEach(f=>f());unsubs=[];S.salas={};S.alunos={};S.chamadas={};S.config=cfgDe();render();showCodigo(msg)}
+async function entrarCodigo(c){if(!normCod(c)){$('#cerr').textContent='Digite o código.';return}ESC=await escDe(c);ls.set('cham-esc',ESC);$('#codigo').hidden=true;$('#ccod').value='';if(user){unsubs.forEach(f=>f());unsubs=[];ouvir()}render()}
 let depoisLogin=null,CLOUD=false,user=null,FB=null,db=null,auth=null,unsubs=[],LOCAL_ANTES=null,pendentes=false;
 let shadow={salas:{},alunos:{},chamadas:{},config:''};
 const stable=o=>o===null||typeof o!=='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(stable).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';
@@ -594,7 +608,7 @@ function rodape(){
 }
 async function startCloud(){
   if(!CFG||!CFG.firebase||!CFG.firebase.apiKey)return;
-  CLOUD=true;LOCAL_ANTES=ls.get(KEY);
+  CLOUD=true;LOCAL_ANTES=ls.get(KEY);ESC=ls.get('cham-esc');
   S.salas={};S.alunos={};S.chamadas={};S.config=cfgDe();render();showLogin('Conectando…',true);
   try{const m=await Promise.all(['app','auth','firestore'].map(x=>import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${x}.js`)));FB=Object.assign({},...m)}
   catch(e){showLogin('Sem internet para conectar ao banco de dados. Verifique a conexão e recarregue a página.',true);return}
@@ -608,14 +622,14 @@ async function startCloud(){
       FB.signInAnonymously(auth).catch(e=>{const c=(e&&e.code)||'';showLogin(c.includes('operation-not-allowed')||c.includes('admin-restricted')?'O acesso sem login ainda não está ativado no Firebase (Authentication → Método de login → Anônimo).':c.includes('network')?'Sem internet para conectar ao banco de dados. Recarregue a página.':'Não foi possível conectar ao banco de dados.')});
       return;
     }
-    hideLogin();ouvir();render();
+    hideLogin();if(ESC)ouvir();else showCodigo('');render();
     if(admin&&depoisLogin){const f=depoisLogin;depoisLogin=null;setTimeout(f,400)}else if(!u.isAnonymous)depoisLogin=null;
   });
 }
 const dref=(...p)=>FB.doc(db,'escolas',ESC,...p);
 function ouvir(){
-  let faltam=4;const pronto=()=>{if(--faltam===0){render();oferecerEnvio()}};
-  const erro=e=>toast(e&&e.code==='permission-denied'?'Sem permissão para ler os dados — confira as regras do Firestore.':'Erro ao ler o banco de dados',6000);
+  let faltam=4;const pronto=()=>{if(--faltam===0){render();oferecerEnvio();oferecerMudanca()}};
+  let avisou=false;const erro=e=>{if(avisou)return;avisou=true;if(e&&e.code==='permission-denied')trocarCodigo('Código da escola incorreto.');else toast('Erro ao ler o banco de dados',6000)};
   const meta=m=>{pendentes=m.hasPendingWrites;rodape()};
   for(const col of COLS){let f=true;
     unsubs.push(FB.onSnapshot(FB.collection(db,'escolas',ESC,col),{includeMetadataChanges:true},snap=>{
@@ -647,6 +661,18 @@ function syncDiff(){
   for(let i=0;i<ops.length;i+=400){const b=FB.writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));
     b.commit().catch(e=>toast(e&&e.code==='permission-denied'?'Sem permissão: só o administrador pode alterar isso.':'Não foi possível salvar no banco de dados',6000))}
 }
+function oferecerMudanca(){
+  if(!admin||ESC==='principal'||Object.keys(S.salas).length||Object.keys(S.alunos).length)return;
+  const cols=['salas','alunos','chamadas','config'];
+  Promise.all(cols.map(c=>FB.getDocs(FB.collection(db,'escolas','principal',c)).then(q=>[c,q.docs.map(d=>[d.id,d.data()])]).catch(()=>[c,[]]))).then(res=>{
+    const tot=res.reduce((n,[,l])=>n+l.length,0);if(!tot)return;
+    modal(`<h3>Mover os dados para o código da escola?</h3><p>Há ${tot} registro(s) salvos antes do código da escola. Quer movê-los para cá? Depois disso, eles só ficam acessíveis com o código.</p>
+    <div class="foot"><button type="button" class="btn ghost" data-x>Agora não</button><button class="btn pri" type="submit">Mover</button></div>`,async()=>{
+      const ops=[];for(const [c,l] of res)for(const [id,v] of l){ops.push(b=>b.set(FB.doc(db,'escolas',ESC,c,id),v));ops.push(b=>b.delete(FB.doc(db,'escolas','principal',c,id)))}
+      try{for(let i=0;i<ops.length;i+=400){const b=FB.writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}toast('Dados movidos',4000)}catch(e){toast('Não foi possível mover os dados',5000)}
+    });
+  });
+}
 function temDadosLocais(){const L=LOCAL_ANTES;return !!(L&&(Object.keys(L.salas||{}).length||Object.keys(L.alunos||{}).length))}
 function oferecerEnvio(){
   if(!admin||!temDadosLocais()||Object.keys(S.salas).length||Object.keys(S.alunos).length)return;
@@ -669,8 +695,10 @@ function hideLogin(){$('#login').hidden=true}
 function contaMenu(){
   modal(`<h3>Conta</h3><p>${esc(user?user.email:'')}<br><b style="color:var(--ink)">${admin?'Administrador':'Professor(a)'}</b>${admin?'':'<br>Você pode fazer a chamada e ver os relatórios. Salas, alunos e calendário só o administrador altera.'}</p>
   ${admin&&temDadosLocais()?'<button type="button" class="btn" id="upLocal" style="width:100%;min-height:44px;margin-top:10px">Enviar dados salvos neste aparelho</button>':''}
+  <button type="button" class="btn ghost" id="trocaCod" style="width:100%;margin-top:6px">Trocar código da escola neste aparelho</button>
   <div class="foot"><button type="button" class="btn dan l" id="sair">Sair</button><button type="button" class="btn pri" data-x>OK</button></div>`,()=>{});
   $('#sair').onclick=()=>{close();FB.signOut(auth)};
+  const tc=$('#trocaCod');if(tc)tc.onclick=()=>{close();trocarCodigo('')};
   const up=$('#upLocal');if(up)up.onclick=()=>{close();enviarLocais()};
 }
 
@@ -835,6 +863,7 @@ document.addEventListener('click',e=>{
 });
 $('#adm').onclick=()=>CLOUD?(user&&!user.isAnonymous?contaMenu():showLogin('')):(admin?adminMenu():unlock());
 $('#lcancel').onclick=()=>{depoisLogin=null;hideLogin()};
+$('#cform').addEventListener('submit',e=>{e.preventDefault();entrarCodigo($('#ccod').value)});
 $('#lform').addEventListener('submit',async e=>{e.preventDefault();const m=$('#lmail').value.trim(),pw=$('#lpass').value;if(!m||!pw){$('#lerr').textContent='Preencha o e-mail e a senha.';return}$('#lbtn').disabled=true;$('#lerr').textContent='';try{await FB.signInWithEmailAndPassword(auth,m,pw);$('#lpass').value=''}catch(err){const c=err&&err.code||'';$('#lerr').textContent=c.includes('invalid')||c.includes('wrong-password')||c.includes('user-not-found')?'E-mail ou senha incorretos.':c.includes('too-many')?'Muitas tentativas. Espere alguns minutos.':c.includes('network')?'Sem internet.':'Não foi possível entrar.'}$('#lbtn').disabled=false});
 $('#lforgot').onclick=async()=>{const m=$('#lmail').value.trim();if(!m){$('#lerr').textContent='Digite seu e-mail acima e toque de novo.';return}try{await FB.sendPasswordResetEmail(auth,m);$('#lerr').textContent='';toast('Enviamos um e-mail para você criar uma nova senha',5000)}catch(err){$('#lerr').textContent='Não foi possível enviar o e-mail.'}};
 window.addEventListener('online',rodape);window.addEventListener('offline',rodape);

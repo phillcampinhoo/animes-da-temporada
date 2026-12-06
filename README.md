@@ -25,3 +25,8 @@ No iPad/iPhone: abra no Safari → Compartilhar → **Adicionar à Tela de Iníc
 
 ## Para atualizar o app depois
 Substitua só o `index.html`. O `config.js` continua o mesmo.
+
+## Código da escola
+O app pede um código uma vez por aparelho. Sem ele, ninguém lê nem altera nada (as regras do Firestore conferem o código).
+O código fica guardado nas regras em forma embaralhada (`codigoOk`). Para trocar o código, peça ao Claude para gerar a nova regra
+e mover os dados.
