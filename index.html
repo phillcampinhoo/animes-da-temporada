@@ -245,11 +245,12 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}td.low{color:
 <p class="foot-note" id="foot">Os dados ficam salvos neste aparelho.</p>
 <div id="login" hidden><form class="lg" id="lform" novalidate>
   <div class="logo" style="justify-content:center;font-size:28px;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:56px;height:56px;padding:10px;border-radius:14px"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
-  <h1>Chamada</h1><p>Entre com o e-mail e a senha cadastrados pelo administrador.</p>
+  <h1>Administrador</h1><p>Entre para cadastrar e alterar salas, alunos e calendário. Para fazer a chamada não precisa entrar.</p>
   <div class="lgbox"><input id="lmail" type="email" autocomplete="username" placeholder="E-mail" required><input id="lpass" type="password" autocomplete="current-password" placeholder="Senha" required></div>
   <div class="err" id="lerr" style="text-align:center;margin:10px 0 0"></div>
   <button class="btn pri" type="submit" id="lbtn">Entrar</button>
   <button class="btn ghost" type="button" id="lforgot">Esqueci minha senha</button>
+  <button class="btn ghost" type="button" id="lcancel" hidden>Voltar para a chamada</button>
 </form></div>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -327,7 +328,7 @@ async function hash(s){
 }
 function bump(){if(!admin)return;clearTimeout(idle);idle=setTimeout(()=>{admin=false;render();toast('Modo administrador bloqueado')},10*60*1000)}
 function lock(){if(CLOUD)return;admin=false;clearTimeout(idle);render()}
-function needAdmin(fn){if(admin){bump();return fn()}if(CLOUD){toast('Só o administrador pode fazer isso',3500);return}unlock(fn)}
+function needAdmin(fn){if(admin){bump();return fn()}if(CLOUD){if(user&&!user.isAnonymous){toast('Só o administrador pode fazer isso',3500);return}depoisLogin=fn;showLogin('');return}unlock(fn)}
 function unlock(then){
   const first=!S.config.pin;
   const f=modal(`<h3>${first?'Crie sua senha de administrador':'Modo administrador'}</h3>
@@ -363,7 +364,7 @@ const warn='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="
 function render(){
   fixSel();document.body.dataset.tn=TN[turno]||'m';
   $('#turnos').innerHTML=turnosVisiveis().map(t=>`<button class="pill ${t===turno?'on':''}" data-turno="${t}" role="tab" aria-selected="${t===turno}">${t}</button>`).join('');
-  const adm=$('#adm');adm.className='hb'+(admin?' on':'');adm.innerHTML=CLOUD?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span class="hl">${user?(admin?'Administrador':'Professor(a)'):'Entrar'}</span>`:lockSvg(admin)+`<span class="hl">${admin?'Administrador':'Bloqueado'}</span>`;rodape();adm.setAttribute('aria-label',admin?'Administrador':'Bloqueado');
+  const adm=$('#adm');adm.className='hb'+(admin?' on':'');adm.innerHTML=CLOUD?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span class="hl">${user&&!user.isAnonymous?(admin?'Administrador':'Conectado'):'Entrar'}</span>`:lockSvg(admin)+`<span class="hl">${admin?'Administrador':'Bloqueado'}</span>`;rodape();adm.setAttribute('aria-label',admin?'Administrador':'Bloqueado');
   $('#salas').innerHTML=salasList(turno).map(s=>{const n=ativos(s.id).length;return `<button class="tile ${s.id===sel?'on':''}" data-s="${esc(s.id)}"><span class="ic" style="--c:${TCOR[s.turno]||'#8e8e93'}">${TICO[s.turno]||''}</span><span class="tt"><b>${esc(s.nome)}</b><small>${n} aluno${n===1?'':'s'}</small></span><span class="chev"></span></button>`}).join('')+(admin?'<button class="tile add" data-newsala>+ Nova sala</button>':'');
   const sala=S.salas[sel];
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
@@ -372,7 +373,7 @@ function render(){
   $('#addA').hidden=!admin;$('#moveMany').hidden=!admin;$('#date').value=date;
   if(!sala){
     $('#head').innerHTML='';
-    $('#view').innerHTML=`<div class="off"><b>Nenhuma sala ${turno==='Manhã'?'de manhã':turno==='Integral'?'integral':'à '+turno.toLowerCase()}</b><p>${admin?'Crie a primeira sala deste turno.':(CLOUD?'Peça ao administrador para criar as salas.':'Entre no modo administrador para criar as salas.')}</p>${CLOUD&&!admin?'':`<p style="margin-top:16px"><button class="btn pri" data-newsala>${admin?'+ Criar sala':'Entrar como administrador'}</button></p>`}</div>`;return;
+    $('#view').innerHTML=`<div class="off"><b>Nenhuma sala ${turno==='Manhã'?'de manhã':turno==='Integral'?'integral':'à '+turno.toLowerCase()}</b><p>${admin?'Crie a primeira sala deste turno.':(CLOUD&&user&&!user.isAnonymous?'Peça ao administrador para criar as salas.':'Entre como administrador para criar as salas.')}</p>${CLOUD&&!admin&&user&&!user.isAnonymous?'':`<p style="margin-top:16px"><button class="btn pri" data-newsala>${admin?'+ Criar sala':'Entrar como administrador'}</button></p>`}</div>`;return;
   }
   $('#head').innerHTML=tab==='rel'?`<h1>Alunos faltosos</h1>`:`<h1>${esc(sala.nome)}</h1><span class="sp"></span>${admin?'<button class="btn sm" data-editsala>Editar sala</button>':''}`;
   const v=$('#view');
@@ -581,7 +582,7 @@ async function gerarPDF(btn){
 
 /* ---------- banco de dados (Firebase) ---------- */
 const CFG=window.CHAMADA_CONFIG||null,ESC='principal',FBV='10.12.2',COLS=['salas','alunos'];
-let CLOUD=false,user=null,FB=null,db=null,auth=null,unsubs=[],LOCAL_ANTES=null,pendentes=false;
+let depoisLogin=null,CLOUD=false,user=null,FB=null,db=null,auth=null,unsubs=[],LOCAL_ANTES=null,pendentes=false;
 let shadow={salas:{},alunos:{},chamadas:{},config:''};
 const stable=o=>o===null||typeof o!=='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(stable).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';
 const clean=x=>JSON.parse(JSON.stringify(x));
@@ -589,7 +590,7 @@ const cfgDe=c=>({feriados:(c&&c.feriados)||[],nacOff:(c&&c.nacOff)||[],anos:(c&&
 const isAdminUser=()=>!!(user&&user.email&&CFG&&String(CFG.adminEmail||'').trim().toLowerCase()===user.email.toLowerCase());
 function rodape(){
   const e=$('#foot');if(!e)return;
-  e.textContent=!CLOUD?'Os dados ficam salvos neste aparelho.':!user?'':!navigator.onLine?'Sem internet — as marcações ficam guardadas aqui e são enviadas quando a conexão voltar.':pendentes?'Salvando no banco de dados…':'Sincronizado com o banco de dados · '+user.email;
+  e.textContent=!CLOUD?'Os dados ficam salvos neste aparelho.':!user?'':!navigator.onLine?'Sem internet — as marcações ficam guardadas aqui e são enviadas quando a conexão voltar.':pendentes?'Salvando no banco de dados…':'Sincronizado com o banco de dados'+(user.isAnonymous?'':' · '+user.email);
 }
 async function startCloud(){
   if(!CFG||!CFG.firebase||!CFG.firebase.apiKey)return;
@@ -602,8 +603,13 @@ async function startCloud(){
   catch(e){db=FB.initializeFirestore(app,{ignoreUndefinedProperties:true})}
   FB.onAuthStateChanged(auth,u=>{
     user=u;admin=isAdminUser();unsubs.forEach(f=>f());unsubs=[];
-    if(u){hideLogin();ouvir()}else{S.salas={};S.alunos={};S.chamadas={};S.config=cfgDe();showLogin('')}
-    render();
+    if(!u){
+      S.salas={};S.alunos={};S.chamadas={};S.config=cfgDe();render();
+      FB.signInAnonymously(auth).catch(e=>{const c=(e&&e.code)||'';showLogin(c.includes('operation-not-allowed')||c.includes('admin-restricted')?'O acesso sem login ainda não está ativado no Firebase (Authentication → Método de login → Anônimo).':c.includes('network')?'Sem internet para conectar ao banco de dados. Recarregue a página.':'Não foi possível conectar ao banco de dados.')});
+      return;
+    }
+    hideLogin();ouvir();render();
+    if(admin&&depoisLogin){const f=depoisLogin;depoisLogin=null;setTimeout(f,400)}else if(!u.isAnonymous)depoisLogin=null;
   });
 }
 const dref=(...p)=>FB.doc(db,'escolas',ESC,...p);
@@ -656,7 +662,7 @@ function enviarLocais(){
   persist();render();toast('Dados enviados para o banco de dados',4000);
 }
 function showLogin(msg,busy){
-  const L=$('#login');L.hidden=false;$('#lerr').textContent=msg||'';
+  const L=$('#login');L.hidden=false;$('#lerr').textContent=msg||'';$('#lcancel').hidden=!user;
   L.querySelectorAll('input,button').forEach(x=>x.disabled=!!busy);
 }
 function hideLogin(){$('#login').hidden=true}
@@ -827,7 +833,8 @@ document.addEventListener('click',e=>{
   if(t.id==='allP'){const m={};naData(sel,date).forEach(a=>m[a.id]='P');setMarcas(()=>m);return}
   if(t.id==='clr'){if(S.chamadas[chId(sel,date)])modal(`<h3>Limpar a chamada deste dia?</h3><p>As marcações de ${esc(longDate(date))} serão apagadas.</p><div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Limpar</button></div>`,()=>save('chamadas',chId(sel,date),null));return}
 });
-$('#adm').onclick=()=>CLOUD?(user?contaMenu():showLogin('')):(admin?adminMenu():unlock());
+$('#adm').onclick=()=>CLOUD?(user&&!user.isAnonymous?contaMenu():showLogin('')):(admin?adminMenu():unlock());
+$('#lcancel').onclick=()=>{depoisLogin=null;hideLogin()};
 $('#lform').addEventListener('submit',async e=>{e.preventDefault();const m=$('#lmail').value.trim(),pw=$('#lpass').value;if(!m||!pw){$('#lerr').textContent='Preencha o e-mail e a senha.';return}$('#lbtn').disabled=true;$('#lerr').textContent='';try{await FB.signInWithEmailAndPassword(auth,m,pw);$('#lpass').value=''}catch(err){const c=err&&err.code||'';$('#lerr').textContent=c.includes('invalid')||c.includes('wrong-password')||c.includes('user-not-found')?'E-mail ou senha incorretos.':c.includes('too-many')?'Muitas tentativas. Espere alguns minutos.':c.includes('network')?'Sem internet.':'Não foi possível entrar.'}$('#lbtn').disabled=false});
 $('#lforgot').onclick=async()=>{const m=$('#lmail').value.trim();if(!m){$('#lerr').textContent='Digite seu e-mail acima e toque de novo.';return}try{await FB.sendPasswordResetEmail(auth,m);$('#lerr').textContent='';toast('Enviamos um e-mail para você criar uma nova senha',5000)}catch(err){$('#lerr').textContent='Não foi possível enviar o e-mail.'}};
 window.addEventListener('online',rodape);window.addEventListener('offline',rodape);
