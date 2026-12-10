@@ -46,6 +46,7 @@ svg{flex:none}
 .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--c);color:#fff;flex:none}
 .ic svg{width:18px;height:18px}
 .tile.on .ic{background:rgba(255,255,255,.25)}
+.pend{color:var(--o);font-weight:600}.tile.on .pend{color:#fff;text-decoration:underline}
 .tile.add{padding:6px 14px;color:var(--acc);font-weight:600;font-size:15px;background:var(--fill2);box-shadow:none}
 /* ---- conteúdo ---- */
 main{padding:8px max(3vw,16px) 60px}
@@ -330,6 +331,7 @@ const ativos=sid=>alunosDe(sid).filter(a=>!a.saiuEm);
 const naData=(sid,d)=>alunosDe(sid).filter(a=>!a.saiuEm||d<=a.saiuEm);
 const chId=(sid,d)=>sid+'_'+d;
 const chamadasLetivas=()=>Object.values(S.chamadas).filter(c=>letivo(c.data));
+const pendente=sid=>{const h=today();if(!letivo(h)||!naData(sid,h).length)return false;const c=S.chamadas[chId(sid,h)];return !(c&&Object.keys(c.marcas||{}).length)};
 const turnosVisiveis=()=>TURNOS.filter(t=>t==='Manhã'||t==='Tarde'||salasList(t).length);
 function fixSel(){const l=salasList(turno);if(!l.find(s=>s.id===sel)){sel=l[0]?l[0].id:null;ls.set('cham-sel',sel)}}
 const nomeSala=id=>S.salas[id]?S.salas[id].nome:'';
@@ -359,8 +361,9 @@ function unlock(then){
 }
 function adminMenu(){
   modal(`<h3>Administrador</h3><p>Você pode criar, alterar, excluir e transferir salas e alunos e editar os feriados. O modo bloqueia sozinho após 10 minutos sem uso.</p>
+  <div class="two" style="margin-top:12px"><button type="button" class="btn" id="bkDown" style="min-height:44px">Baixar backup</button><button type="button" class="btn" id="bkUp" style="min-height:44px">Restaurar backup</button></div>
   <div class="foot"><button type="button" class="btn l" id="chpw">Trocar senha</button><button type="button" class="btn ghost" data-x>Fechar</button><button type="submit" class="btn pri">Bloquear agora</button></div>`,()=>{lock();toast('Bloqueado')});
-  $('#chpw').onclick=()=>{close();changePw()};
+  $('#chpw').onclick=()=>{close();changePw()};ligaBackup();
 }
 function changePw(){
   modal(`<h3>Trocar senha</h3><label for="n1">Nova senha</label><input id="n1" name="a" type="password" autocomplete="new-password" required><label for="n2">Repita a nova senha</label><input id="n2" name="b" type="password" autocomplete="new-password" required><div class="err" id="perr"></div>
@@ -378,7 +381,7 @@ function render(){
   fixSel();document.body.dataset.tn=TN[turno]||'m';
   $('#turnos').innerHTML=turnosVisiveis().map(t=>`<button class="pill ${t===turno?'on':''}" data-turno="${t}" role="tab" aria-selected="${t===turno}">${t}</button>`).join('');
   const adm=$('#adm');adm.className='hb'+(admin?' on':'');adm.innerHTML=CLOUD?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span class="hl">${user&&!user.isAnonymous?(admin?'Administrador':'Conectado'):'Entrar'}</span>`:lockSvg(admin)+`<span class="hl">${admin?'Administrador':'Bloqueado'}</span>`;rodape();adm.setAttribute('aria-label',admin?'Administrador':'Bloqueado');
-  $('#salas').innerHTML=salasList(turno).map(s=>{const n=ativos(s.id).length;return `<button class="tile ${s.id===sel?'on':''}" data-s="${esc(s.id)}"><span class="ic" style="--c:${TCOR[s.turno]||'#8e8e93'}">${TICO[s.turno]||''}</span><span class="tt"><b>${esc(s.nome)}</b><small>${n} aluno${n===1?'':'s'}</small></span><span class="chev"></span></button>`}).join('')+(admin?'<button class="tile add" data-newsala>+ Nova sala</button>':'');
+  $('#salas').innerHTML=salasList(turno).map(s=>{const n=ativos(s.id).length,pend=pendente(s.id);return `<button class="tile ${s.id===sel?'on':''}" data-s="${esc(s.id)}"><span class="ic" style="--c:${TCOR[s.turno]||'#8e8e93'}">${TICO[s.turno]||''}</span><span class="tt"><b>${esc(s.nome)}</b><small>${n} aluno${n===1?'':'s'}${pend?' · <span class="pend">chamada pendente</span>':''}</small></span><span class="chev"></span></button>`}).join('')+(admin?'<button class="tile add" data-newsala>+ Nova sala</button>':'');
   const sala=S.salas[sel];
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#tabs').hidden=!sala;
@@ -411,7 +414,7 @@ function renderAlunos(v){
   const q=$('#q').value.trim().toLowerCase(),todos=ativos(sel),sairam=alunosDe(sel).filter(a=>a.saiuEm);
   const al=todos.filter(a=>!q||a.nome.toLowerCase().includes(q)||(a.matricula||'').toLowerCase().includes(q));
   v.innerHTML=`${!admin?'<p class="note" style="margin:0 4px 12px">Somente leitura. '+(CLOUD?'Só o administrador altera alunos.':'Entre no modo administrador para alterar alunos.')+'</p>':''}
-  <div class="list">${al.length?al.map(a=>`<div class="row"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b><small>${a.matricula?'Matrícula '+esc(a.matricula):'Sem matrícula'}${a.de?' · veio de '+esc(a.de):''}</small></span>${admin?`<span class="acts"><button class="btn sm" data-ea="${esc(a.id)}">Editar</button><button class="btn sm" data-ta="${esc(a.id)}">Trocar de sala</button><button class="btn sm dan" data-da="${esc(a.id)}">Excluir</button></span>`:''}</div>`).join(''):`<div class="empty">${todos.length?'Nenhum aluno encontrado.':'<h3>Sala sem alunos</h3><p>Dá para colar a lista inteira, um nome por linha.</p>'}</div>`}</div>
+  <div class="list">${al.length?al.map(a=>`<div class="row"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b><small>${a.matricula?'Matrícula '+esc(a.matricula):'Sem matrícula'}${a.de?' · veio de '+esc(a.de):''}</small></span><button class="btn sm" data-ficha="${esc(a.id)}">Ficha</button>${admin?`<span class="acts"><button class="btn sm" data-ea="${esc(a.id)}">Editar</button><button class="btn sm" data-ta="${esc(a.id)}">Trocar de sala</button><button class="btn sm dan" data-da="${esc(a.id)}">Excluir</button></span>`:''}</div>`).join(''):`<div class="empty">${todos.length?'Nenhum aluno encontrado.':'<h3>Sala sem alunos</h3><p>Dá para colar a lista inteira, um nome por linha.</p>'}</div>`}</div>
   <p class="note">${todos.length} aluno${todos.length===1?'':'s'} nesta sala.</p>
   ${sairam.length?`<div class="sec"><h2>Saíram da escola</h2><div class="list">${sairam.map(a=>`<div class="row"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b><small>Transferido em ${dm(a.saiuEm)} · histórico mantido</small></span>${admin?`<span class="acts"><button class="btn sm" data-volta="${esc(a.id)}">Voltar para a lista</button></span>`:''}</div>`).join('')}</div></div>`:''}`;
 }
@@ -426,7 +429,7 @@ function renderFreq(v){
   $('#per').innerHTML=opcoesPeriodo(chamadasLetivas().filter(c=>c.salaId===sel).map(c=>c.data),cur,true);
   const {rows,docs}=freqData(),low=rows.filter(r=>r.pct!==null&&r.pct<75).length;
   v.innerHTML=`<div class="cards3"><div class="big"><b>${docs.length}</b><span>Dias letivos com chamada</span></div><div class="big f"><b>${low}</b><span>Abaixo de 75%</span></div><div class="big p"><b>${rows.filter(r=>r.pct!==null&&r.pct>=75).length}</b><span>Frequência em dia</span></div></div>
-  <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td>${esc(nomeN(r.a.nome))}${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
+  <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td><a href="#" data-ficha="${esc(r.a.id)}" style="color:inherit;text-decoration:none">${esc(nomeN(r.a.nome))}</a>${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
   <p class="note">Em vermelho, abaixo de 75% — a frequência mínima exigida pela LDB. Fins de semana, feriados e dias marcados como J (justificada) ou T não entram no cálculo.</p>
   <div class="sec"><h2>Chamadas registradas</h2><div class="list">${docs.length?docs.map(c=>{const k={P:0,F:0,J:0,T:0};Object.values(c.marcas).forEach(x=>{if(k[x]!==undefined)k[x]++});return `<button class="hrow" data-goday="${c.data}"><b>${esc(cap(shortDate(c.data)))}</b><span class="cts"><span style="color:var(--p)">${k.P} P</span><span style="color:var(--f)">${k.F} F</span><span style="color:var(--a)">${k.J} J</span><span style="color:var(--t)">${k.T} T</span></span></button>`}).join(''):'<div class="empty">Nenhuma chamada neste período.</div>'}</div></div>`;
 }
@@ -497,22 +500,27 @@ function padroes(ids){
   for(let d=0;d<7;d++){if(!tt[d])continue;const rd=ff[d]/tt[d],resto=(FF-ff[d])/Math.max(1,T-tt[d]);if(ff[d]>=5&&rd>=.1&&rd>=resto*1.5)turma.push({txt:`Mais faltas às ${WDp[d]}`,det:`${Math.round(rd*100)}% de faltas às ${WDp[d]}, contra ${Math.round(resto*100)}% nos outros dias.`})}
   return{alunos:res.sort((a,b)=>byAluno(a,b)||b.peso-a.peso),turma};
 }
+const MIN_FALTAS=3;
 function relData(){
-  const P=periodo($('#rmes').value||periodoPadrao()),ids=salasList().map(s=>s.id),out=registros(ids);
+  const P=periodo($('#rmes').value||periodoPadrao()),ids=salasList().map(s=>s.id),out=registros(ids),hoje=today();
   const al=alertas(ids,w=>shift(w,4)>=P.ini&&w<=P.fim),pad=padroes(ids).alunos;
-  const ws=[];for(let w=semana(P.ini);w<=P.fim;w=shift(w,7))if(shift(w,4)>=P.ini)ws.push(w);
+  const wk={};for(const l of out.values())l.forEach(r=>{if(!inP(P,r.data))return;const w=semana(r.data),o=wk[w]=wk[w]||{P:0,F:0};o[r.x]++});
+  const ws=[];for(let w=semana(P.ini);w<=P.fim&&w<=hoje;w=shift(w,7))if(shift(w,4)>=P.ini&&wk[w]&&wk[w].P+wk[w].F)ws.push(w);
+  const semTot=ws.map(w=>({w,P:wk[w].P,F:wk[w].F,pct:wk[w].F/(wk[w].P+wk[w].F)}));
   const atest={};chamadasLetivas().forEach(c=>{if(!inP(P,c.data))return;for(const [aid,x] of Object.entries(c.marcas||{}))if(x==='J')atest[aid]=(atest[aid]||0)+1});
-  const falt=[];
+  const falt=[];let tot=0,comFalta=0;
   for(const [aid,l] of out){
     const m=l.filter(r=>inP(P,r.data)),F=m.filter(r=>r.x==='F');if(!F.length)continue;
+    tot+=F.length;comFalta++;
+    const alA=al.filter(x=>x.aid===aid);if(F.length<MIN_FALTAS&&!alA.length)continue;
     const a=S.alunos[aid],sid=a.salaId||m[m.length-1].salaId;
     falt.push({aid,a,salaId:sid,turno:S.salas[sid]?S.salas[sid].turno:'',F:F.length,dias:F.map(r=>r.data),pct:Math.round((m.length-F.length)/m.length*100),A:atest[aid]||0,
-      al:al.filter(x=>x.aid===aid),pad:pad.filter(x=>x.aid===aid),sem:ws.map(w=>F.filter(r=>semana(r.data)===w).length)});
+      al:alA,pad:pad.filter(x=>x.aid===aid),sem:ws.map(w=>F.filter(r=>semana(r.data)===w).length)});
   }
-  falt.sort((a,b)=>byName(a.a,b.a)||b.F-a.F);al.sort((a,b)=>byAluno(a,b)||b.semana.localeCompare(a.semana));
+  falt.sort((a,b)=>byName(a.a,b.a)||b.F-a.F);
   const anosP=[...new Set([P.ini.slice(0,4),P.fim.slice(0,4)])];
   const fer=anosP.flatMap(y=>[...nacionais(+y).filter(h=>!S.config.nacOff.includes(h.id)),...munDoAno(+y)]).filter(h=>inP(P,h.data)||(h.ate&&h.ate>=P.ini&&h.data<=P.fim)).filter((h,i,a)=>a.findIndex(x=>x.data===h.data&&x.nome===h.nome)===i).sort((a,b)=>a.data.localeCompare(b.data));
-  return{P,falt,ws,fer,tot:falt.reduce((n,r)=>n+r.F,0),low:falt.filter(r=>r.pct<75).length,comAl:falt.filter(r=>r.al.length).length,comPad:falt.filter(r=>r.pad.length).length};
+  return{P,falt,ws,semTot,fer,tot,comFalta,low:falt.filter(r=>r.pct<75).length,comAl:falt.filter(r=>r.al.length).length,comPad:falt.filter(r=>r.pad.length).length};
 }
 const alertaLongo=x=>alertaCurto(x).replace(/^(\d+) /,'$1 faltas ');
 const obsAluno=r=>[...r.al.map(alertaLongo),...r.pad.map(p=>p.txt),...(r.A?[`${r.A} falta${r.A>1?'s':''} justificada${r.A>1?'s':''}`]:[])];
@@ -523,18 +531,18 @@ function renderRel(v){
   const R=relData(),fil=$('#rfil').value;
   const lista=R.falt.filter(r=>fil==='alerta'?r.al.length:fil==='baixa'?r.pct<75:fil==='padrao'?r.pad.length:true);
   const mx=Math.max(1,...R.falt.flatMap(r=>r.sem));
-  v.innerHTML=`<div class="cards4"><div class="big f"><b>${R.falt.length}</b><span>Alunos faltosos</span></div><div class="big f"><b>${R.tot}</b><span>Faltas no período</span></div><div class="big f"><b>${R.low}</b><span>Abaixo de 75%</span></div><div class="big t"><b>${R.comAl}</b><span>Com alerta de faltas</span></div></div>
-  <p class="note">Toda a escola · ${esc(R.P.label)}${R.P.sub?' ('+R.P.sub+')':''} · só dias letivos${R.fer.length?' · feriados no período: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
-  <div class="sec" style="margin-top:18px">${lista.length?`<div class="fcs">${lista.map((r,i)=>`<div class="fc${r.pct<75?' low':''}">
+  v.innerHTML=`<div class="cards4"><div class="big f"><b>${R.falt.length}</b><span>Alunos com 3+ faltas</span></div><div class="big f"><b>${R.tot}</b><span>Faltas no período</span></div><div class="big f"><b>${R.low}</b><span>Abaixo de 75%</span></div><div class="big t"><b>${R.comAl}</b><span>Com alerta de faltas</span></div></div>
+  <p class="note">${esc(S.config.escola||'Toda a escola')} · ${esc(R.P.label)}${R.P.sub?' ('+R.P.sub+')':''} · lista os alunos com 3 faltas ou mais (ou com alerta) · só dias letivos${R.fer.length?' · feriados no período: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
+  <div class="sec" style="margin-top:18px">${lista.length?`<div class="fcs">${lista.map((r,i)=>`<div class="fc${r.pct<75?' low':''}" data-ficha="${esc(r.aid)}" role="button" tabindex="0" style="cursor:pointer">
     <div class="fh"><span class="av" style="background:color-mix(in srgb,var(--f) 14%,var(--card));color:var(--f)">${esc(initials(nomeN(r.a.nome)))}</span><span class="fn"><b>${i+1}. ${esc(nomeN(r.a.nome))}</b><small>${esc(nomeSala(r.salaId))}${r.turno?' · '+esc(r.turno):''}${r.a.saiuEm?' · saiu em '+dm(r.a.saiuEm):''}</small></span>
     <span class="fnum"><b>${r.F}</b><small>falta${r.F>1?'s':''}</small></span><span class="fnum"><b style="color:${r.pct<75?'var(--f)':'var(--ink)'}">${r.pct}%</b><small>frequência</small></span></div>
     <div class="wks">${R.ws.map((w,j)=>`<span title="Semana de ${semLabel(w)}"><i style="height:${Math.max(r.sem[j]?14:3,r.sem[j]/mx*100)}%;${r.sem[j]?'':'background:var(--line)'}"></i><small>${dd(w)}</small></span>`).join('')}</div>
     <div class="dias">${r.dias.map(d=>`<span>${dd(d)}</span>`).join('')}</div>
     ${obsAluno(r).length?`<div class="tags">${r.al.map(x=>`<span class="tg f">${esc(alertaLongo(x))}</span>`).join('')}${r.pad.map(p=>`<span class="tg t">${esc(p.txt)}</span>`).join('')}${r.A?`<span class="tg a">${r.A} justificada${r.A>1?'s':''}</span>`:''}</div>`:''}
-  </div>`).join('')}</div>`:`<div class="off" style="padding:30px"><p>${R.falt.length?'Nenhum aluno neste filtro.':'Nenhuma falta neste período.'}</p></div>`}</div>`;
+  </div>`).join('')}</div>`:`<div class="off" style="padding:30px"><p>${R.falt.length?'Nenhum aluno neste filtro.':R.comFalta?'Nenhum aluno com 3 faltas ou mais neste período.':'Nenhuma falta neste período.'}</p></div>`}</div>`;
 }
 function relTexto(){
-  const R=relData(),L=[`RELATÓRIO DE ALUNOS FALTOSOS — ${R.P.label}${R.P.sub?' ('+R.P.sub+')':''}`,`${R.falt.length} alunos faltosos · ${R.tot} faltas · ${R.low} abaixo de 75% · ${R.comAl} com alerta`,''];
+  const R=relData(),L=[`RELATÓRIO DE ALUNOS FALTOSOS — ${R.P.label}${R.P.sub?' ('+R.P.sub+')':''}`,`${R.falt.length} alunos com 3 faltas ou mais · ${R.tot} faltas no total · ${R.low} abaixo de 75% · ${R.comAl} com alerta`,''];
   R.falt.forEach((r,i)=>{L.push(`${i+1}. ${nomeN(r.a.nome)} — ${nomeSala(r.salaId)}${r.turno?' ('+r.turno+')':''}`);L.push(`   ${r.F} faltas · frequência ${r.pct}% · dias: ${r.dias.map(dd).join(', ')}`);const o=[...r.al.map(x=>alertaCurto(x)+' — '+alertaDet(x)),...r.pad.map(p=>p.txt+'. '+p.det),...(r.A?[r.A+' falta(s) justificada(s)']:[])];o.forEach(t=>L.push('   • '+t))});
   if(!R.falt.length)L.push('Nenhuma falta neste período.');
   return L.join('\n');
@@ -575,24 +583,24 @@ async function gerarPDF(btn){
       icone(M,cont?10:12,cont?7:9);
       txt(titulo,M+(cont?10:12),cont?15.5:18.6,{b:1,s:cont?13:20});
       txt(periodo+' · só dias letivos',M+(cont?10:12),cont?20:25,{s:cont?8.5:10,c:MUTE});
-      txt('Toda a escola',W-M,cont?15.5:17,{b:1,s:10,a:'right'});
+      txt(fit(S.config.escola||'Toda a escola',90,10,1),W-M,cont?15.5:17,{b:1,s:10,a:'right'});
       txt('Gerado em '+dm(today()),W-M,cont?20:22.5,{s:8.5,c:MUTE,a:'right'});
       stroke(LINE);doc.setLineWidth(.3);doc.line(M,cont?24:30,W-M,cont?24:30);
     };
     // ---------- página 1: painel ----------
     cabecalho('Relatório de alunos faltosos');
-    const kp=[['Alunos faltosos',D.falt.length,CF],['Faltas no período',D.tot,CF],['Abaixo de 75%',D.low,D.low?CF:CP],['Com alerta de faltas',D.comAl,D.comAl?ORG:CP],['Com padrão de falta',D.comPad,CT]];
+    const kp=[['Alunos com 3+ faltas',D.falt.length,CF],['Faltas no período',D.tot,CF],['Abaixo de 75%',D.low,D.low?CF:CP],['Com alerta de faltas',D.comAl,D.comAl?ORG:CP],['Com padrão de falta',D.comPad,CT]];
     const kw=(W-2*M-4*5)/5;
     kp.forEach(([l,v,c],i)=>{const x=M+i*(kw+5);card(x,35,kw,23);fill(c);doc.circle(x+6,41.5,1.4,'F');txt(l,x+9.5,42.6,{s:8.5,c:MUTE,b:1});txt(v,x+6,53.5,{s:22,b:1,c})});
     // faltas por semana
     const cw1=168,cx2=M+cw1+6,cw2=W-M-cx2;
-    card(M,64,cw1,58);txt('Faltas por semana',M+6,72,{b:1,s:11.5});txt('Total de faltas de todos os alunos em cada semana do período',M+6,77,{s:7.5,c:MUTE});
-    const sem=D.ws.map((w,j)=>({w,v:D.falt.reduce((n,r)=>n+(r.sem[j]||0),0)})),mxs=Math.max(1,...sem.map(s=>s.v));
+    card(M,64,cw1,58);txt('Faltas por semana',M+6,72,{b:1,s:11.5});txt('Porcentagem de faltas nas aulas de cada semana (todos os alunos). Semanas sem aula ou futuras ficam de fora.',M+6,77,{s:7.5,c:MUTE});
+    const sem=D.semTot,mxs=Math.max(.05,...sem.map(s=>s.pct));
     if(!sem.length||!D.tot)txt('Nenhuma falta no período',M+cw1/2,96,{c:MUTE,a:'center',s:9.5});
-    else{const ax=M+8,aw=cw1-16,base=114,hh=28,n=sem.length,gap=Math.min(5,aw/n*.35),bw=(aw-gap*(n-1))/n;
+    else{const ax=M+8,aw=cw1-16,base=114,hh=27,n=sem.length,gap=Math.min(5,aw/n*.35),bw=(aw-gap*(n-1))/n,top=Math.max(...sem.map(s=>s.pct));
       stroke(LINE);doc.setLineWidth(.2);doc.line(ax,base,ax+aw,base);
-      sem.forEach((s,i)=>{const x=ax+i*(bw+gap),h=s.v/mxs*hh;if(h>0){fill(s.v===mxs?CF:tint(CF,.55));doc.roundedRect(x,base-h,bw,h,Math.min(1.5,bw/3),Math.min(1.5,bw/3),'F')}
-        if(s.v)txt(s.v,x+bw/2,base-h-1.6,{s:7.5,b:1,a:'center',c:s.v===mxs?CF:INK});txt(dd(s.w),x+bw/2,base+4.2,{s:n>12?5.8:7,c:MUTE,a:'center'})});}
+      sem.forEach((s,i)=>{const x=ax+i*(bw+gap),h=s.pct/mxs*hh,mx=s.pct===top;if(h>0){fill(mx?CF:tint(CF,.55));doc.roundedRect(x,base-h,bw,h,Math.min(1.5,bw/3),Math.min(1.5,bw/3),'F')}
+        txt((s.pct*100).toFixed(s.pct<.1?1:0).replace('.',',')+'%',x+bw/2,base-h-1.6,{s:n>12?6:7.5,b:1,a:'center',c:mx?CF:INK});txt(dd(s.w),x+bw/2,base+4.2,{s:n>12?5.8:7,c:MUTE,a:'center'})});}
     // faixas de frequência
     card(cx2,64,cw2,58);txt('Frequência dos faltosos',cx2+6,72,{b:1,s:11.5});txt('No período escolhido',cx2+6,77,{s:7.5,c:MUTE});
     const fx=[['90% ou mais',D.falt.filter(r=>r.pct>=90).length,CP],['75% a 89%',D.falt.filter(r=>r.pct>=75&&r.pct<90).length,ORG],['Abaixo de 75%',D.falt.filter(r=>r.pct<75).length,CF]],tf=Math.max(1,D.falt.length);
@@ -607,40 +615,41 @@ async function gerarPDF(btn){
       const bx=M+90,bwid=cw1-90-34;fill(SOFT);doc.roundedRect(bx,y,bwid,4,2,2,'F');fill(r.pct<75?CF:ORG);doc.roundedRect(bx,y,Math.max(4,r.F/mxf*bwid),4,2,2,'F');
       txt(`${r.F}`,bx+bwid+5,y+3.1,{s:9,b:1,c:CF});pill(r.pct+'%',M+cw1-20,y+3.1,r.pct<75?tint(CF,.15):r.pct<90?tint(ORG,.15):tint(CP,.15),r.pct<75?CF:r.pct<90?'#c46a00':'#1f8a3c',7.5)});
     // atenção
-    card(cx2,128,cw2,70);txt('Precisa de atenção',cx2+6,136,{b:1,s:11.5});txt('Alertas de faltas e padrões encontrados',cx2+6,141,{s:7.5,c:MUTE});
-    const at=D.falt.filter(r=>r.al.length||r.pad.length);let ay=149;
+    card(cx2,128,cw2,70);txt('Precisa de atenção',cx2+6,136,{b:1,s:11.5});txt('Alunos com alerta de faltas ou padrão encontrado',cx2+6,141,{s:7.5,c:MUTE});
+    const at=D.falt.filter(r=>r.al.length||r.pad.length),rows=Math.floor(46/6.2);
     if(!at.length)txt('Nenhum alerta neste período',cx2+cw2/2,168,{c:MUTE,a:'center',s:9.5});
-    for(let k=0;k<at.length;k++){const r=at[k],tags=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])];
-      if(ay+5+Math.ceil(tags.length/2)*6>194){txt(`+ ${at.length-k} aluno(s) na ficha a seguir`,cx2+6,ay+1,{s:8,c:MUTE});break}
-      txt(fit(nomeN(r.a.nome),cw2-40,9,1),cx2+6,ay,{s:9,b:1});txt(fit(nomeSala(r.salaId),30,7.5),cx2+cw2-6,ay,{s:7.5,c:MUTE,a:'right'});ay+=5;
-      let px=cx2+6;tags.forEach(([t,c])=>{const tt=fit(t,cw2-16,7.5,1);doc.setFont('helvetica','bold');doc.setFontSize(7.5);const w=doc.getTextWidth(tt)+5;if(px+w>cx2+cw2-6){px=cx2+6;ay+=6}pill(tt,px,ay,tint(c,.13),c,7.5);px+=w+2});ay+=8}
+    at.slice(0,at.length>rows?rows-1:rows).forEach((r,k)=>{const y=150+k*6.2,tags=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])],[t0,c0]=tags[0];
+      txt(fit(nomeN(r.a.nome),31,8.4,1),cx2+6,y,{s:8.4,b:1});const pw=pill(fit(t0,cw2-52,7,1),cx2+38,y,tint(c0,.13),c0,7);
+      if(tags.length>1)txt('+'+(tags.length-1),cx2+38+pw+1.5,y,{s:7.5,b:1,c:MUTE});
+      if(k<Math.min(at.length,rows)-1){stroke(LINE);doc.setLineWidth(.15);doc.line(cx2+6,y+2.6,cx2+cw2-6,y+2.6)}});
+    if(at.length>rows)txt(`+ ${at.length-rows+1} aluno(s) — veja a ficha a seguir`,cx2+6,150+(rows-1)*6.2,{s:8,c:MUTE});
     // ---------- páginas seguintes: ficha ----------
     doc.addPage();cabecalho('Ficha dos alunos faltosos',true);
     let y=34;
-    const cols=[[M,'Nº'],[M+9,'Aluno'],[M+74,'Sala'],[M+104,'Faltas'],[M+120,'Freq.'],[M+138,'Dias das faltas'],[M+196,'Observações']];
+    const cols=[[M,'Nº'],[M+9,'Aluno'],[M+72,'Sala'],[M+101,'Faltas'],[M+115,'Justif.'],[M+129,'Freq.'],[M+147,'Dias das faltas'],[M+201,'Observações']];
     const head=()=>{fill(SOFT);doc.roundedRect(M,y-5,W-2*M,8,2,2,'F');cols.forEach(([x,l])=>txt(l,x+2,y,{s:8,b:1,c:MUTE}));y+=8};
     if(!D.falt.length){txt('Nenhuma falta neste período.',M,y,{s:10,c:MUTE})}else head();
     D.falt.forEach((r,i)=>{
       doc.setFont('helvetica','normal');doc.setFontSize(8.5);
-      const dl=doc.splitTextToSize(r.dias.map(dd).join(', '),55);
-      const ob=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT]),...(r.A?[[`${r.A} falta${r.A>1?'s':''} justificada${r.A>1?'s':''}`,CA]]:[])].flatMap(([t,c])=>doc.splitTextToSize(t,W-M-(M+196)-6).map((l,k)=>[l,c,k===0]));
+      const dl=doc.splitTextToSize(r.dias.map(dd).join(', '),51);
+      const ob=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])].flatMap(([t,c])=>doc.splitTextToSize(t,W-M-(M+201)-6).map((l,k)=>[l,c,k===0]));
       const h=Math.max(8,Math.max(dl.length,ob.length,1)*4.1+3.8);
       if(y+h>H-16){doc.addPage();cabecalho('Ficha dos alunos faltosos',true);y=34;head()}
       if(i%2){fill('#fafafc');doc.rect(M,y-4.6,W-2*M,h,'F')}
       if(r.pct<75){fill(CF);doc.rect(M,y-4.6,1,h,'F')}
-      txt(i+1,M+2,y,{s:8.5,c:MUTE});txt(fit(nomeN(r.a.nome),62,9,1),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),28,8.5),M+76,y,{s:8.5,c:MUTE});
-      txt(r.F,M+106,y,{s:10,b:1,c:CF});pill(r.pct+'%',M+121,y,r.pct<75?tint(CF,.15):r.pct<90?tint(ORG,.15):tint(CP,.15),r.pct<75?CF:r.pct<90?'#c46a00':'#1f8a3c',7.8);
-      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(INK));doc.text(dl,M+140,y);
-      if(!ob.length)txt('—',M+198,y,{s:8.5,c:MUTE});
-      ob.forEach(([l,c,first],k)=>{if(first){fill(c);doc.circle(M+199,y+k*4.1-1.1,.9,'F')}txt(l,M+202,y+k*4.1,{s:8.2,c})});
+      txt(i+1,M+2,y,{s:8.5,c:MUTE});txt(fit(nomeN(r.a.nome),60,9,1),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),27,8.5),M+74,y,{s:8.5,c:MUTE});
+      txt(r.F,M+103,y,{s:10,b:1,c:CF});txt(r.A||'—',M+117,y,{s:9.5,b:1,c:r.A?CA:MUTE});pill(r.pct+'%',M+130,y,r.pct<75?tint(CF,.15):r.pct<90?tint(ORG,.15):tint(CP,.15),r.pct<75?CF:r.pct<90?'#c46a00':'#1f8a3c',7.8);
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(INK));doc.text(dl,M+149,y);
+      if(!ob.length)txt('—',M+203,y,{s:8.5,c:MUTE});
+      ob.forEach(([l,c,first],k)=>{if(first){fill(c);doc.circle(M+204,y+k*4.1-1.1,.9,'F')}txt(l,M+207,y+k*4.1,{s:8.2,c})});
       y+=h});
+    if(D.falt.length){y+=14;if(y+18>H-14){doc.addPage();cabecalho('Ficha dos alunos faltosos',true);y=50}
+      stroke('#8e8e93');doc.setLineWidth(.3);[[M,'Coordenação pedagógica'],[M+95,'Direção'],[M+190,'Data']].forEach(([x,l],i)=>{const w=i===2?W-M-x:80;doc.line(x,y,x+w,y);txt(l,x,y+4.5,{s:8,c:MUTE})});}
     // rodapé em todas as páginas
     const tp=doc.getNumberOfPages();
     for(let p=1;p<=tp;p++){doc.setPage(p);stroke(LINE);doc.setLineWidth(.2);doc.line(M,H-11,W-M,H-11);txt('Chamada Escolar',M,H-6.5,{s:7.5,c:MUTE,b:1});txt(`Página ${p} de ${tp}`,W-M,H-6.5,{s:7.5,c:MUTE,a:'right'})}
     const nome=`alunos-faltosos-${D.P.arq}.pdf`;
-    const ns=await downloadsNs();
-    if(ns){try{await ns.save({filename:nome,data:doc.output('blob')});toast('PDF salvo')}catch(e){if(!e||e.code!=='declined')toast('Não foi possível salvar o PDF aqui')}}
-    else{doc.save(nome);toast('PDF gerado')}
+    if(await salvarArquivo(nome,doc.output('blob'),'application/pdf'))toast('PDF salvo');
   }catch(e){console.error(e);toast('Erro ao gerar o PDF')}
   fim();
 }
@@ -657,7 +666,7 @@ let depoisLogin=null,CLOUD=false,user=null,FB=null,db=null,auth=null,unsubs=[],L
 let shadow={salas:{},alunos:{},chamadas:{},config:''};
 const stable=o=>o===null||typeof o!=='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(stable).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';
 const clean=x=>JSON.parse(JSON.stringify(x));
-const cfgDe=c=>({feriados:(c&&c.feriados)||[],nacOff:(c&&c.nacOff)||[],anos:(c&&c.anos)||{}});
+const cfgDe=c=>({feriados:(c&&c.feriados)||[],nacOff:(c&&c.nacOff)||[],anos:(c&&c.anos)||{},escola:(c&&c.escola)||''});
 const isAdminUser=()=>!!(user&&user.email&&CFG&&String(CFG.adminEmail||'').trim().toLowerCase()===user.email.toLowerCase());
 function rodape(){
   const e=$('#foot');if(!e)return;
@@ -752,11 +761,100 @@ function hideLogin(){$('#login').hidden=true}
 function contaMenu(){
   modal(`<h3>Conta</h3><p>${esc(user?user.email:'')}<br><b style="color:var(--ink)">${admin?'Administrador':'Professor(a)'}</b>${admin?'':'<br>Você pode fazer a chamada e ver os relatórios. Salas, alunos e calendário só o administrador altera.'}</p>
   ${admin&&temDadosLocais()?'<button type="button" class="btn" id="upLocal" style="width:100%;min-height:44px;margin-top:10px">Enviar dados salvos neste aparelho</button>':''}
+  ${admin?'<div class="two" style="margin-top:12px"><button type="button" class="btn" id="bkDown" style="min-height:44px">Baixar backup</button><button type="button" class="btn" id="bkUp" style="min-height:44px">Restaurar backup</button></div>':''}
   <button type="button" class="btn ghost" id="trocaCod" style="width:100%;margin-top:6px">Trocar código da escola neste aparelho</button>
   <div class="foot"><button type="button" class="btn dan l" id="sair">Sair</button><button type="button" class="btn pri" data-x>OK</button></div>`,()=>{});
   $('#sair').onclick=()=>{close();FB.signOut(auth)};
   const tc=$('#trocaCod');if(tc)tc.onclick=()=>{close();trocarCodigo('')};
-  const up=$('#upLocal');if(up)up.onclick=()=>{close();enviarLocais()};
+  const up=$('#upLocal');if(up)up.onclick=()=>{close();enviarLocais()};ligaBackup();
+}
+
+/* ---------- backup ---------- */
+function backupDados(){return{app:'chamada-escolar',versao:1,gerado:new Date().toISOString(),salas:S.salas,alunos:S.alunos,chamadas:S.chamadas,config:cfgDe(S.config)}}
+async function salvarArquivo(nome,data,tipo){
+  const blob=data instanceof Blob?data:new Blob([data],{type:tipo}),ns=await downloadsNs();
+  if(ns){try{await ns.save({filename:nome,data:blob});return true}catch(e){if(!e||e.code!=='declined')toast('Não foi possível salvar o arquivo aqui');return false}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true;
+}
+function ligaBackup(){
+  const d=$('#bkDown'),u=$('#bkUp');
+  if(d)d.onclick=async()=>{if(await salvarArquivo(`backup-chamada-${today()}.json`,JSON.stringify(backupDados()),'application/json'))toast('Backup salvo — guarde no iCloud ou no Drive',4000)};
+  if(u)u.onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+    inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let b;try{b=JSON.parse(await f.text());if(b.app!=='chamada-escolar'||!b.salas)throw 0}catch(e){toast('Este arquivo não é um backup da Chamada');return}
+      close();modal(`<h3>Restaurar este backup?</h3><p>Backup de ${esc(dm(String(b.gerado||'').slice(0,10)))} com ${Object.keys(b.salas).length} sala(s), ${Object.keys(b.alunos||{}).length} aluno(s) e ${Object.keys(b.chamadas||{}).length} chamada(s).<br><b style="color:var(--f)">Tudo o que está no app agora será substituído.</b></p>
+      <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" style="background:var(--f)" type="submit">Restaurar</button></div>`,()=>{
+        const pin=S.config.pin;S.salas=b.salas||{};S.alunos=b.alunos||{};S.chamadas=b.chamadas||{};S.config={...cfgDe(b.config),...(pin?{pin}:{})};persist();render();toast('Backup restaurado',4000)})};
+    inp.click()};
+}
+
+/* ---------- ficha individual do aluno ---------- */
+function dadosAluno(aid){
+  const a=S.alunos[aid],recs=chamadasLetivas().filter(c=>c.marcas&&c.marcas[aid]).map(c=>({data:c.data,x:c.marcas[aid]})).sort((p,q)=>p.data.localeCompare(q.data));
+  const anos=[...new Set(recs.map(r=>r.data.slice(0,4)))],hy=today().slice(0,4),ano=anos.includes(hy)?hy:(anos[anos.length-1]||hy);
+  const rs=recs.filter(r=>r.data.startsWith(ano));
+  const cnt=l=>{const k={P:0,F:0,J:0,T:0};l.forEach(r=>{if(k[r.x]!==undefined)k[r.x]++});k.pct=k.P+k.F?Math.round(k.P/(k.P+k.F)*100):null;return k};
+  const ids=salasList().map(s=>s.id);
+  return{a,aid,ano,tot:cnt(rs),
+    bims:bimestres(+ano).map(b=>({n:b.n,ini:b.inicio,fim:b.fim,...cnt(rs.filter(r=>r.data>=b.inicio&&r.data<=b.fim))})),
+    meses:[...new Set(rs.map(r=>r.data.slice(0,7)))].sort().map(m=>({m,...cnt(rs.filter(r=>r.data.startsWith(m)))})),
+    faltas:rs.filter(r=>r.x==='F').map(r=>r.data),justif:rs.filter(r=>r.x==='J').map(r=>r.data),
+    al:alertas(ids,w=>w.slice(0,4)===ano||shift(w,4).slice(0,4)===ano).filter(x=>x.aid===aid),
+    pad:padroes(ids).alunos.filter(x=>x.aid===aid)};
+}
+const corPct=p=>p==null?'var(--mute)':p<75?'var(--f)':p<90?'var(--o)':'var(--p)';
+function fichaAluno(aid){
+  if(!S.alunos[aid])return;const F=dadosAluno(aid),a=F.a,sl=S.salas[a.salaId];
+  modal(`<div style="display:flex;align-items:center;gap:12px"><span class="av" style="width:48px;height:48px;font-size:16px">${esc(initials(nomeN(a.nome)))}</span><div><h3 style="text-align:left;margin:0">${esc(nomeN(a.nome))}</h3><p style="text-align:left;margin:0">${esc(nomeSala(a.salaId))}${sl?' · '+esc(sl.turno):''}${a.matricula?' · Matrícula '+esc(a.matricula):''}${a.saiuEm?' · saiu em '+dm(a.saiuEm):''}</p></div></div>
+  <div class="cards4" style="margin-top:14px"><div class="big"><b style="color:${corPct(F.tot.pct)}">${F.tot.pct==null?'—':F.tot.pct+'%'}</b><span>Frequência em ${F.ano}</span></div><div class="big p"><b>${F.tot.P}</b><span>Presenças</span></div><div class="big f"><b>${F.tot.F}</b><span>Faltas</span></div><div class="big"><b style="color:var(--a)">${F.tot.J}</b><span>Justificadas</span></div></div>
+  ${F.bims.length?`<h4>Por bimestre</h4><div class="list"><table><thead><tr><th>Bim.</th><th>Período</th><th>P</th><th>F</th><th>J</th><th>Freq.</th></tr></thead><tbody>${F.bims.map(b=>`<tr><td>${b.n}º</td><td style="text-align:left">${dd(b.ini)} a ${dd(b.fim)}</td><td>${b.P}</td><td>${b.F}</td><td>${b.J}</td><td style="color:${corPct(b.pct)};font-weight:600">${b.pct==null?'—':b.pct+'%'}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <h4>Dias de falta em ${F.ano} (${F.faltas.length})</h4><div class="dias" style="background:var(--card);border-radius:10px;padding:10px">${F.faltas.length?F.faltas.map(d=>`<span>${dd(d)}</span>`).join(''):'<span style="background:none;color:var(--mute)">Nenhuma falta</span>'}</div>
+  ${F.justif.length?`<h4>Faltas justificadas (${F.justif.length})</h4><div class="dias" style="background:var(--card);border-radius:10px;padding:10px">${F.justif.map(d=>`<span>${dd(d)}</span>`).join('')}</div>`:''}
+  ${F.al.length||F.pad.length?`<h4>Observações</h4><div class="tags">${F.al.map(x=>`<span class="tg f">${esc(alertaLongo(x))}</span>`).join('')}${F.pad.map(p=>`<span class="tg t">${esc(p.txt)}</span>`).join('')}</div>`:''}
+  <div class="foot"><button type="button" class="btn ghost" data-x>Fechar</button><button type="button" class="btn pri" id="fichaPdf">Baixar PDF da ficha</button></div>`,()=>false,true);
+  $('#fichaPdf').onclick=e=>pdfFicha(aid,e.currentTarget);
+}
+async function pdfFicha(aid,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF…';const fim=()=>{btn.disabled=false;btn.textContent=old};
+  try{await loadJsPDF()}catch(e){toast('Sem internet para carregar o gerador de PDF');fim();return}
+  try{
+    const F=dadosAluno(aid),a=F.a,sl=S.salas[a.salaId],{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+    const W=210,H=297,M=16,BLUE='#007aff',LINE='#e5e5ea',SOFT='#f5f5f7',ORG='#ff9500';
+    const fill=h=>doc.setFillColor(...hx(h)),stroke=h=>doc.setDrawColor(...hx(h));
+    const txt=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...hx(o.c||INK));doc.text(String(t),x,y,o.a?{align:o.a}:{})};
+    const fit=(t,w,s,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(s);let x=String(t);while(x.length>1&&doc.getTextWidth(x)>w)x=x.slice(0,-2)+'…';return x};
+    const card=(x,y,w,h)=>{fill('#ffffff');stroke(LINE);doc.setLineWidth(.25);doc.roundedRect(x,y,w,h,3,3,'FD')};
+    const tint=(h,al)=>{const c=hx(h);return '#'+c.map(v=>Math.round(255-(255-v)*al).toString(16).padStart(2,'0')).join('')};
+    const pill=(t,x,y,bg,fg,s)=>{doc.setFont('helvetica','bold');doc.setFontSize(s||8);const w=doc.getTextWidth(t)+5;fill(bg);doc.roundedRect(x,y-3.4,w,4.8,2.4,2.4,'F');txt(t,x+2.5,y,{s:s||8,b:1,c:fg});return w};
+    const cor=p=>p==null?MUTE:p<75?CF:p<90?'#c46a00':'#1f8a3c',corBg=p=>p==null?SOFT:p<75?tint(CF,.15):p<90?tint(ORG,.15):tint(CP,.15);
+    fill(BLUE);doc.roundedRect(M,14,9,9,2.2,2.2,'F');doc.setDrawColor(255,255,255);doc.setLineWidth(.8);doc.lines([[1.5,1.5],[3,-3.2]],M+2.4,M+2.7,[1,1],'S',false);
+    txt('Ficha de frequência do aluno',M+12,20.6,{b:1,s:16});txt('Ano letivo de '+F.ano+' · só dias letivos',M+12,26,{s:9,c:MUTE});
+    txt(fit(S.config.escola||'',70,9.5,1),W-M,19,{b:1,s:9.5,a:'right'});txt('Gerado em '+dm(today()),W-M,24.5,{s:8,c:MUTE,a:'right'});
+    stroke(LINE);doc.setLineWidth(.3);doc.line(M,31,W-M,31);
+    txt(fit(nomeN(a.nome),W-2*M,18,1),M,43,{b:1,s:18});
+    txt([nomeSala(a.salaId),sl&&sl.turno,a.matricula&&'Matrícula '+a.matricula,a.saiuEm&&'Saiu da escola em '+dm(a.saiuEm)].filter(Boolean).join(' · '),M,49.5,{s:10,c:MUTE});
+    const kw=(W-2*M-3*4)/4;
+    [['Frequência',F.tot.pct==null?'—':F.tot.pct+'%',cor(F.tot.pct)],['Presenças',F.tot.P,CP],['Faltas',F.tot.F,CF],['Justificadas',F.tot.J,CA]].forEach(([l,v,c],i)=>{const x=M+i*(kw+4);card(x,56,kw,21);txt(l,x+5,63,{s:8.5,c:MUTE,b:1});txt(v,x+5,73,{s:19,b:1,c})});
+    let y=86;
+    if(F.bims.length){txt('Por bimestre',M,y,{b:1,s:11.5});y+=5;
+      const cx=[M,M+20,M+80,M+102,M+124,M+146];fill(SOFT);doc.roundedRect(M,y,W-2*M,7,2,2,'F');['Bimestre','Período','Presenças','Faltas','Justif.','Frequência'].forEach((l,i)=>txt(l,cx[i]+2,y+4.8,{s:8,b:1,c:MUTE}));y+=7;
+      F.bims.forEach((b,i)=>{y+=7;if(i%2){fill('#fafafc');doc.rect(M,y-5,W-2*M,7,'F')}txt(b.n+'º',cx[0]+2,y,{s:9.5,b:1});txt(`${dm(b.ini)} a ${dm(b.fim)}`,cx[1]+2,y,{s:9});txt(b.P,cx[2]+2,y,{s:9.5});txt(b.F,cx[3]+2,y,{s:9.5,b:1,c:b.F?CF:INK});txt(b.J,cx[4]+2,y,{s:9.5,c:b.J?CA:INK});pill(b.pct==null?'—':b.pct+'%',cx[5]+2,y,corBg(b.pct),cor(b.pct),8)});y+=10}
+    if(F.meses.length){card(M,y,W-2*M,52);txt('Faltas por mês',M+6,y+8,{b:1,s:11});txt('Número de faltas em cada mês do ano letivo',M+6,y+13,{s:7.5,c:MUTE});
+      const n=F.meses.length,aw=W-2*M-16,gap=Math.min(4,aw/n*.3),bw=(aw-gap*(n-1))/n,base=y+45,hh=22,mx=Math.max(1,...F.meses.map(m=>m.F));
+      stroke(LINE);doc.setLineWidth(.2);doc.line(M+8,base,M+8+aw,base);
+      F.meses.forEach((m,i)=>{const x=M+8+i*(bw+gap),h=m.F/mx*hh;if(h>0){fill(m.F===mx?CF:tint(CF,.55));doc.roundedRect(x,base-h,bw,h,1.2,1.2,'F')}txt(m.F,x+bw/2,base-h-1.5,{s:7.5,b:1,a:'center',c:m.F?(m.F===mx?CF:INK):MUTE});txt(cap(new Date(m.m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')),x+bw/2,base+4.3,{s:7.5,c:MUTE,a:'center'})});
+      y+=60}
+    const chips=(titulo,lista,c)=>{if(y>H-40){doc.addPage();y=22}txt(titulo,M,y,{b:1,s:11.5});y+=7;if(!lista.length){txt('Nenhuma',M,y,{s:9,c:MUTE});y+=8;return}let x=M;lista.forEach(d=>{const t=cap(new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''))+' '+dd(d);doc.setFont('helvetica','bold');doc.setFontSize(8);const w=doc.getTextWidth(t)+5;if(x+w>W-M){x=M;y+=6.5;if(y>H-24){doc.addPage();y=22}}pill(t,x,y,tint(c,.12),c,8);x+=w+2});y+=11};
+    chips(`Dias de falta (${F.faltas.length})`,F.faltas,CF);
+    if(F.justif.length)chips(`Faltas justificadas (${F.justif.length})`,F.justif,CA);
+    const obs=[...F.al.map(x=>[alertaLongo(x),alertaDet(x),CF]),...F.pad.map(p=>[p.txt,p.det,CT])];
+    if(obs.length){if(y>H-40){doc.addPage();y=22}txt('Observações',M,y,{b:1,s:11.5});y+=7;obs.forEach(([t,d,c])=>{if(y>H-30){doc.addPage();y=22}fill(c);doc.circle(M+1.2,y-1.2,1,'F');txt(t,M+5,y,{s:9.5,b:1,c});txt(fit(d,W-2*M-5,8.5),M+5,y+4.5,{s:8.5,c:MUTE});y+=11})}
+    if(y>H-40){doc.addPage();y=40}else y=Math.max(y+16,H-42);
+    stroke('#8e8e93');doc.setLineWidth(.3);[[M,'Coordenação pedagógica'],[M+64,'Responsável pelo aluno'],[M+128,'Data']].forEach(([x,l])=>{doc.line(x,y,x+(l==='Data'?W-M-x:56),y);txt(l,x,y+4.5,{s:8,c:MUTE})});
+    const tp=doc.getNumberOfPages();for(let p=1;p<=tp;p++){doc.setPage(p);stroke(LINE);doc.setLineWidth(.2);doc.line(M,H-12,W-M,H-12);txt('Chamada Escolar',M,H-7.5,{s:7.5,c:MUTE,b:1});txt(`Página ${p} de ${tp}`,W-M,H-7.5,{s:7.5,c:MUTE,a:'right'})}
+    const nome=`ficha-${nomeN(a.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}-${F.ano}.pdf`;
+    if(await salvarArquivo(nome,doc.output('blob'),'application/pdf'))toast('PDF da ficha salvo');
+  }catch(e){console.error(e);toast('Erro ao gerar o PDF')}
+  fim();
 }
 
 /* ---------- diálogos ---------- */
@@ -777,6 +875,8 @@ function feriadosView(yy){
   const linha=(h,extra)=>`<div class="fer"><span class="d">${dd(h.data)}</span><span class="nm">${esc(h.nome)}${h.ate?` <small>até ${dd(h.ate)}</small>`:''}${extra||''}</span>${admin?`<button type="button" class="btn sm dan" data-delfer="${esc(h.id)}">Excluir</button>`:''}</div>`;
   const f=modal(`<div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;text-align:left">Calendário escolar</h3><span class="sp"></span><button type="button" class="btn sm" id="fyPrev" aria-label="Ano anterior">‹</button><b style="font-size:20px;min-width:52px;text-align:center">${y}</b><button type="button" class="btn sm" id="fyNext" aria-label="Próximo ano">›</button></div>
   <p style="margin-top:10px">Fora do ano letivo, nas férias, nos fins de semana e nos feriados não há chamada, e esses dias não entram na frequência nem nos alertas.${admin?'':CLOUD?' Só o administrador edita.':' Entre no modo administrador para editar.'}</p>
+  <h4>Escola</h4>
+  <div style="background:var(--card);border-radius:10px;padding:2px 14px 12px"><label for="enome" style="margin-left:0">Nome da escola (aparece nos relatórios)</label><input id="enome" maxlength="80" value="${esc(S.config.escola||'')}" placeholder="Ex.: E.E. Professor Fulano de Tal" ${dis} style="background:var(--fill)"></div>
   <h4>Ano letivo de ${y}</h4>
   <div class="two" style="background:var(--card);border-radius:10px;padding:6px 14px 12px"><div><label for="ali" style="margin-left:0">Início das aulas</label><input id="ali" type="date" value="${c.inicio||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div><div><label for="alf" style="margin-left:0">Fim das aulas</label><input id="alf" type="date" value="${c.fim||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div></div>
   <p class="note" style="text-align:left">${prev!=null?`<b style="color:${prev>=200?'var(--p)':'var(--o)'}">${prev} dias letivos previstos</b> em ${y} (a LDB exige pelo menos 200), já descontando fins de semana, feriados e férias.`:'Defina o início e o fim para o app contar os dias letivos previstos.'}</p>
@@ -800,7 +900,8 @@ function feriadosView(yy){
   const q=id=>f.querySelector('#'+id),again=()=>{persist();render();feriadosView(y)};
   q('fyPrev').onclick=()=>feriadosView(y-1);q('fyNext').onclick=()=>feriadosView(y+1);
   const salvaAno=()=>{const i=q('ali').value,fi=q('alf').value;if(i&&fi&&fi<i){toast('O fim das aulas é antes do início');return}S.config.anos=S.config.anos||{};const ant={...(S.config.anos[y]||{})};delete ant.inicio;delete ant.fim;S.config.anos[y]={...ant,...(i?{inicio:i}:{}),...(fi?{fim:fi}:{})};again();toast('Ano letivo salvo')};
-  if(admin){q('ali').addEventListener('change',salvaAno);q('alf').addEventListener('change',salvaAno);
+  if(admin){q('enome').addEventListener('change',()=>{S.config.escola=q('enome').value.trim().slice(0,80);persist();render();toast('Nome da escola salvo')});
+    q('ali').addEventListener('change',salvaAno);q('alf').addEventListener('change',salvaAno);
     const bimSet=list=>{S.config.anos=S.config.anos||{};S.config.anos[y]={...(S.config.anos[y]||{}),bimestres:list};again()};
     f.querySelectorAll('[data-bi]').forEach(inp=>inp.addEventListener('change',()=>{const list=[0,1,2,3].map(i=>({...((anoCfg(y).bimestres||[])[i]||{})}));const i=+inp.dataset.bi;if(inp.value)list[i][inp.dataset.k]=inp.value;else delete list[i][inp.dataset.k];
       if(list[i].inicio&&list[i].fim&&list[i].fim<list[i].inicio){toast('O fim do bimestre é antes do início');return}bimSet(list);toast(`${i+1}º bimestre salvo`)}));
@@ -908,6 +1009,7 @@ function perguntaSaida(aid){
 
 /* ---------- eventos ---------- */
 document.addEventListener('click',e=>{
+  const fx=e.target.closest('[data-ficha]');if(fx&&!fx.closest('#dlg')){e.preventDefault();return fichaAluno(fx.dataset.ficha)}
   const t=e.target.closest('button');if(!t||t.closest('#dlg'))return;bump();
   const d=t.dataset;
   if(d.turno){turno=d.turno;ls.set('cham-turno',turno);sel=null;fixSel();ls.set('cham-sel',sel);render();return}
