@@ -277,7 +277,9 @@ const longDate=s=>cap(new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{weekda
 const shortDate=s=>new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
 const dd=s=>s.slice(8,10)+'/'+s.slice(5,7);
 const dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
-const byName=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'});
+const byName=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base',numeric:true});
+const nomeAl=id=>(S.alunos[id]||{nome:''}).nome;
+const byAluno=(a,b)=>nomeAl(a.aid).localeCompare(nomeAl(b.aid),'pt-BR',{sensitivity:'base',numeric:true});
 const initials=n=>n.trim().split(/\s+/).filter(Boolean).map((w,i,a)=>i===0||i===a.length-1?w[0]:'').join('').slice(0,2).toUpperCase();
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 
@@ -394,7 +396,7 @@ function renderChamada(v){
   const al=naData(sel,date),c=S.chamadas[chId(sel,date)],m=(c&&c.marcas)||{};
   const k={P:0,F:0,J:0,T:0};al.forEach(a=>{if(k[m[a.id]]!==undefined)k[m[a.id]]++});const feitos=k.P+k.F+k.J+k.T;
   if(!al.length){v.innerHTML=`<div class="off"><b>Sala sem alunos</b><p>${admin?'Adicione os alunos para fazer a chamada.':'O administrador precisa cadastrar os alunos desta sala.'}</p>${admin?'<p style="margin-top:16px"><button class="btn pri" data-goalunos>+ Adicionar alunos</button></p>':''}</div>`;return}
-  const al3=unicos(alertas([sel],w=>w===semana(date)));
+  const al3=unicos(alertas([sel],w=>w===semana(date))).sort(byAluno);
   v.innerHTML=`<div class="day" style="margin-bottom:12px"><h2>${esc(longDate(date))}</h2>${(b=>b?`<span class="tg a">${b.n}º bimestre</span>`:'')(bimDe(date))}<span class="sp"></span><button class="btn sm" id="allP">Todos presentes</button><button class="btn sm ghost" id="clr">Limpar</button></div>
   ${al3.length?`<div class="alert noprint">${warn}<div><b>Atenção:</b> ${al3.length>1?'estes alunos chegaram':'chegou'} a 3 faltas seguidas ou na semana — ${al3.map(x=>`<b>${esc(S.alunos[x.aid].nome)}</b> (${alertaCurto(x)})`).join(', ')}.</div><button class="btn sm" data-gorel>Ver relatório</button></div>`:''}
   <div class="kpis"><div class="kpi"><b>${feitos}/${al.length}</b>marcados</div><div class="kpi p"><b>${k.P}</b>presentes</div><div class="kpi f"><b>${k.F}</b>faltas</div><div class="kpi a"><b>${k.J}</b>justificadas</div><div class="kpi t"><b>${k.T}</b>transferidos</div></div>
@@ -490,7 +492,7 @@ function padroes(ids){
   const tt=Array(7).fill(0),ff=Array(7).fill(0);for(const l of out.values())l.forEach(r=>{const d=wdOf(r.data);tt[d]++;if(r.x==='F')ff[d]++});
   const T=tt.reduce((a,b)=>a+b,0),FF=ff.reduce((a,b)=>a+b,0),turma=[];
   for(let d=0;d<7;d++){if(!tt[d])continue;const rd=ff[d]/tt[d],resto=(FF-ff[d])/Math.max(1,T-tt[d]);if(ff[d]>=5&&rd>=.1&&rd>=resto*1.5)turma.push({txt:`Mais faltas às ${WDp[d]}`,det:`${Math.round(rd*100)}% de faltas às ${WDp[d]}, contra ${Math.round(resto*100)}% nos outros dias.`})}
-  return{alunos:res.sort((a,b)=>b.peso-a.peso),turma};
+  return{alunos:res.sort((a,b)=>byAluno(a,b)||b.peso-a.peso),turma};
 }
 function relData(){
   const P=periodo($('#rmes').value||periodoPadrao()),ids=salasList().map(s=>s.id),out=registros(ids);
@@ -504,7 +506,7 @@ function relData(){
     falt.push({aid,a,salaId:sid,turno:S.salas[sid]?S.salas[sid].turno:'',F:F.length,dias:F.map(r=>r.data),pct:Math.round((m.length-F.length)/m.length*100),A:atest[aid]||0,
       al:al.filter(x=>x.aid===aid),pad:pad.filter(x=>x.aid===aid),sem:ws.map(w=>F.filter(r=>semana(r.data)===w).length)});
   }
-  falt.sort((a,b)=>b.F-a.F||a.pct-b.pct||byName(a.a,b.a));
+  falt.sort((a,b)=>byName(a.a,b.a)||b.F-a.F);al.sort((a,b)=>byAluno(a,b)||b.semana.localeCompare(a.semana));
   const anosP=[...new Set([P.ini.slice(0,4),P.fim.slice(0,4)])];
   const fer=anosP.flatMap(y=>[...nacionais(+y).filter(h=>!S.config.nacOff.includes(h.id)),...munDoAno(+y)]).filter(h=>inP(P,h.data)||(h.ate&&h.ate>=P.ini&&h.data<=P.fim)).filter((h,i,a)=>a.findIndex(x=>x.data===h.data&&x.nome===h.nome)===i).sort((a,b)=>a.data.localeCompare(b.data));
   return{P,falt,ws,fer,tot:falt.reduce((n,r)=>n+r.F,0),low:falt.filter(r=>r.pct<75).length,comAl:falt.filter(r=>r.al.length).length,comPad:falt.filter(r=>r.pad.length).length};
@@ -571,7 +573,7 @@ async function gerarPDF(btn){
     // ranking
     const lw=168,rw=W-2*M-lw-6;
     box(M,60,lw,138,'Alunos que mais faltaram','Barra = faltas no período · vermelho = frequência abaixo de 75%');
-    const top=D.falt.slice(0,15),mxf=Math.max(1,...top.map(r=>r.F));
+    const top=[...D.falt].sort((a,b)=>b.F-a.F||a.pct-b.pct||byName(a.a,b.a)).slice(0,15),mxf=Math.max(1,...top.map(r=>r.F));
     if(!top.length)txt('Nenhuma falta neste período.',M+lw/2,130,{c:MUTE,a:'center',s:10});
     top.forEach((r,i)=>{const y=78+i*7.9;txt(i+1,M+8,y+3,{s:8,c:MUTE,a:'right'});txt(fit(r.a.nome,54,8.5),M+11,y+3,{s:8.5,b:1});txt(fit(nomeSala(r.salaId),24,7.5),M+67,y+3,{s:7.5,c:MUTE});
       const bx=M+93,bw=lw-93-26;fill(TRACK);doc.roundedRect(bx,y,bw,4.2,1,1,'F');fill(r.pct<75?CF:'#ff9500');doc.roundedRect(bx,y,Math.max(2,r.F/mxf*bw),4.2,1,1,'F');
