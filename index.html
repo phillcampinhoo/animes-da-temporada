@@ -278,6 +278,9 @@ const shortDate=s=>new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'
 const dd=s=>s.slice(8,10)+'/'+s.slice(5,7);
 const dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
 const byName=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base',numeric:true});
+const PART=new Set(['de','da','do','das','dos','e','di','du','del','van','von']);
+const nomeN=n=>String(n||'').trim().toLocaleLowerCase('pt-BR').split(/\s+/).map((w,i)=>i>0&&PART.has(w)?w:w.split(/([-'’])/).map(x=>x?x[0].toLocaleUpperCase('pt-BR')+x.slice(1):x).join('')).join(' ');
+const nomeM=n=>String(n||'').toLocaleUpperCase('pt-BR');
 const nomeAl=id=>(S.alunos[id]||{nome:''}).nome;
 const byAluno=(a,b)=>nomeAl(a.aid).localeCompare(nomeAl(b.aid),'pt-BR',{sensitivity:'base',numeric:true});
 const initials=n=>n.trim().split(/\s+/).filter(Boolean).map((w,i,a)=>i===0||i===a.length-1?w[0]:'').join('').slice(0,2).toUpperCase();
@@ -401,7 +404,7 @@ function renderChamada(v){
   ${al3.length?`<div class="alert noprint">${warn}<div><b>Atenção:</b> ${al3.length>1?'estes alunos chegaram':'chegou'} a 3 faltas seguidas ou na semana — ${al3.map(x=>`<b>${esc(S.alunos[x.aid].nome)}</b> (${alertaCurto(x)})`).join(', ')}.</div><button class="btn sm" data-gorel>Ver relatório</button></div>`:''}
   <div class="kpis"><div class="kpi"><b>${feitos}/${al.length}</b>marcados</div><div class="kpi p"><b>${k.P}</b>presentes</div><div class="kpi f"><b>${k.F}</b>faltas</div><div class="kpi a"><b>${k.J}</b>justificadas</div><div class="kpi t"><b>${k.T}</b>transferidos</div></div>
   <div class="prog"><i style="width:${al.length?feitos/al.length*100:0}%"></i></div>
-  <div class="list">${al.map((a,i)=>`<div class="row st ${m[a.id]||''}"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b>${a.matricula?`<small>Matrícula ${esc(a.matricula)}</small>`:''}</span>${admin?`<button class="btn sm ghost" style="padding:4px 6px" data-ta="${esc(a.id)}" aria-label="Trocar ${esc(a.nome)} de sala" title="Trocar de sala">${swap}</button>`:''}<div class="mks" role="group" aria-label="Marcação de ${esc(a.nome)}">${[['P','Presente'],['F','Falta'],['J','Justif.'],['T','Transf.']].map(([x,l])=>`<button class="mk ${x}${m[a.id]===x?' on':''}" data-mk="${x}" data-a="${esc(a.id)}" aria-pressed="${m[a.id]===x}" aria-label="${{P:'Presente',F:'Falta',J:'Falta justificada',T:'Transferido da escola'}[x]}: ${esc(a.nome)}">${x}<span>${l}</span></button>`).join('')}</div></div>`).join('')}</div>
+  <div class="list">${al.map((a,i)=>`<div class="row st ${m[a.id]||''}"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(nomeM(a.nome))}</b>${a.matricula?`<small>Matrícula ${esc(a.matricula)}</small>`:''}</span>${admin?`<button class="btn sm ghost" style="padding:4px 6px" data-ta="${esc(a.id)}" aria-label="Trocar ${esc(a.nome)} de sala" title="Trocar de sala">${swap}</button>`:''}<div class="mks" role="group" aria-label="Marcação de ${esc(a.nome)}">${[['P','Presente'],['F','Falta'],['J','Justif.'],['T','Transf.']].map(([x,l])=>`<button class="mk ${x}${m[a.id]===x?' on':''}" data-mk="${x}" data-a="${esc(a.id)}" aria-pressed="${m[a.id]===x}" aria-label="${{P:'Presente',F:'Falta',J:'Falta justificada',T:'Transferido da escola'}[x]}: ${esc(a.nome)}">${x}<span>${l}</span></button>`).join('')}</div></div>`).join('')}</div>
   <p class="note">P presente · F falta · J falta justificada (não conta como falta) · T transferido (saiu da escola). Toque de novo para desmarcar.</p>`;
 }
 function renderAlunos(v){
@@ -423,7 +426,7 @@ function renderFreq(v){
   $('#per').innerHTML=opcoesPeriodo(chamadasLetivas().filter(c=>c.salaId===sel).map(c=>c.data),cur,true);
   const {rows,docs}=freqData(),low=rows.filter(r=>r.pct!==null&&r.pct<75).length;
   v.innerHTML=`<div class="cards3"><div class="big"><b>${docs.length}</b><span>Dias letivos com chamada</span></div><div class="big f"><b>${low}</b><span>Abaixo de 75%</span></div><div class="big p"><b>${rows.filter(r=>r.pct!==null&&r.pct>=75).length}</b><span>Frequência em dia</span></div></div>
-  <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td>${esc(r.a.nome)}${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
+  <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td>${esc(nomeN(r.a.nome))}${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
   <p class="note">Em vermelho, abaixo de 75% — a frequência mínima exigida pela LDB. Fins de semana, feriados e dias marcados como J (justificada) ou T não entram no cálculo.</p>
   <div class="sec"><h2>Chamadas registradas</h2><div class="list">${docs.length?docs.map(c=>{const k={P:0,F:0,J:0,T:0};Object.values(c.marcas).forEach(x=>{if(k[x]!==undefined)k[x]++});return `<button class="hrow" data-goday="${c.data}"><b>${esc(cap(shortDate(c.data)))}</b><span class="cts"><span style="color:var(--p)">${k.P} P</span><span style="color:var(--f)">${k.F} F</span><span style="color:var(--a)">${k.J} J</span><span style="color:var(--t)">${k.T} T</span></span></button>`}).join(''):'<div class="empty">Nenhuma chamada neste período.</div>'}</div></div>`;
 }
@@ -523,7 +526,7 @@ function renderRel(v){
   v.innerHTML=`<div class="cards4"><div class="big f"><b>${R.falt.length}</b><span>Alunos faltosos</span></div><div class="big f"><b>${R.tot}</b><span>Faltas no período</span></div><div class="big f"><b>${R.low}</b><span>Abaixo de 75%</span></div><div class="big t"><b>${R.comAl}</b><span>Com alerta de faltas</span></div></div>
   <p class="note">Toda a escola · ${esc(R.P.label)}${R.P.sub?' ('+R.P.sub+')':''} · só dias letivos${R.fer.length?' · feriados no período: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
   <div class="sec" style="margin-top:18px">${lista.length?`<div class="fcs">${lista.map((r,i)=>`<div class="fc${r.pct<75?' low':''}">
-    <div class="fh"><span class="av" style="background:color-mix(in srgb,var(--f) 14%,var(--card));color:var(--f)">${esc(initials(r.a.nome))}</span><span class="fn"><b>${i+1}. ${esc(r.a.nome)}</b><small>${esc(nomeSala(r.salaId))}${r.turno?' · '+esc(r.turno):''}${r.a.saiuEm?' · saiu em '+dm(r.a.saiuEm):''}</small></span>
+    <div class="fh"><span class="av" style="background:color-mix(in srgb,var(--f) 14%,var(--card));color:var(--f)">${esc(initials(nomeN(r.a.nome)))}</span><span class="fn"><b>${i+1}. ${esc(nomeN(r.a.nome))}</b><small>${esc(nomeSala(r.salaId))}${r.turno?' · '+esc(r.turno):''}${r.a.saiuEm?' · saiu em '+dm(r.a.saiuEm):''}</small></span>
     <span class="fnum"><b>${r.F}</b><small>falta${r.F>1?'s':''}</small></span><span class="fnum"><b style="color:${r.pct<75?'var(--f)':'var(--ink)'}">${r.pct}%</b><small>frequência</small></span></div>
     <div class="wks">${R.ws.map((w,j)=>`<span title="Semana de ${semLabel(w)}"><i style="height:${Math.max(r.sem[j]?14:3,r.sem[j]/mx*100)}%;${r.sem[j]?'':'background:var(--line)'}"></i><small>${dd(w)}</small></span>`).join('')}</div>
     <div class="dias">${r.dias.map(d=>`<span>${dd(d)}</span>`).join('')}</div>
@@ -532,7 +535,7 @@ function renderRel(v){
 }
 function relTexto(){
   const R=relData(),L=[`RELATÓRIO DE ALUNOS FALTOSOS — ${R.P.label}${R.P.sub?' ('+R.P.sub+')':''}`,`${R.falt.length} alunos faltosos · ${R.tot} faltas · ${R.low} abaixo de 75% · ${R.comAl} com alerta`,''];
-  R.falt.forEach((r,i)=>{L.push(`${i+1}. ${r.a.nome} — ${nomeSala(r.salaId)}${r.turno?' ('+r.turno+')':''}`);L.push(`   ${r.F} faltas · frequência ${r.pct}% · dias: ${r.dias.map(dd).join(', ')}`);const o=[...r.al.map(x=>alertaCurto(x)+' — '+alertaDet(x)),...r.pad.map(p=>p.txt+'. '+p.det),...(r.A?[r.A+' falta(s) justificada(s)']:[])];o.forEach(t=>L.push('   • '+t))});
+  R.falt.forEach((r,i)=>{L.push(`${i+1}. ${nomeN(r.a.nome)} — ${nomeSala(r.salaId)}${r.turno?' ('+r.turno+')':''}`);L.push(`   ${r.F} faltas · frequência ${r.pct}% · dias: ${r.dias.map(dd).join(', ')}`);const o=[...r.al.map(x=>alertaCurto(x)+' — '+alertaDet(x)),...r.pad.map(p=>p.txt+'. '+p.det),...(r.A?[r.A+' falta(s) justificada(s)']:[])];o.forEach(t=>L.push('   • '+t))});
   if(!R.falt.length)L.push('Nenhuma falta neste período.');
   if(R.fer.length){L.push('','FERIADOS NO PERÍODO (não contam)');R.fer.forEach(h=>L.push(`- ${dd(h.data)}${h.ate?' a '+dd(h.ate):''}: ${h.nome}`))}
   return L.join('\n');
@@ -575,7 +578,7 @@ async function gerarPDF(btn){
     box(M,60,lw,138,'Alunos que mais faltaram','Barra = faltas no período · vermelho = frequência abaixo de 75%');
     const top=[...D.falt].sort((a,b)=>b.F-a.F||a.pct-b.pct||byName(a.a,b.a)).slice(0,15),mxf=Math.max(1,...top.map(r=>r.F));
     if(!top.length)txt('Nenhuma falta neste período.',M+lw/2,130,{c:MUTE,a:'center',s:10});
-    top.forEach((r,i)=>{const y=78+i*7.9;txt(i+1,M+8,y+3,{s:8,c:MUTE,a:'right'});txt(fit(r.a.nome,54,8.5),M+11,y+3,{s:8.5,b:1});txt(fit(nomeSala(r.salaId),24,7.5),M+67,y+3,{s:7.5,c:MUTE});
+    top.forEach((r,i)=>{const y=78+i*7.9;txt(i+1,M+8,y+3,{s:8,c:MUTE,a:'right'});txt(fit(nomeN(r.a.nome),54,8.5),M+11,y+3,{s:8.5,b:1});txt(fit(nomeSala(r.salaId),24,7.5),M+67,y+3,{s:7.5,c:MUTE});
       const bx=M+93,bw=lw-93-26;fill(TRACK);doc.roundedRect(bx,y,bw,4.2,1,1,'F');fill(r.pct<75?CF:'#ff9500');doc.roundedRect(bx,y,Math.max(2,r.F/mxf*bw),4.2,1,1,'F');
       txt(r.F,M+lw-17,y+3.3,{s:8.5,b:1,c:CF,a:'right'});txt(r.pct+'%',M+lw-5,y+3.3,{s:8,c:r.pct<75?CF:MUTE,a:'right',b:r.pct<75})});
     // atenção
@@ -583,7 +586,7 @@ async function gerarPDF(btn){
     const at=D.falt.filter(r=>r.al.length||r.pad.length);let ay=78;
     if(!at.length)txt('Nenhum alerta ou padrão neste período.',rx+rw/2,130,{c:MUTE,a:'center',s:9.5});
     for(const r of at){const items=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])];if(ay+5+items.length*4.5>192){txt(`+ ${at.length-at.indexOf(r)} aluno(s) — veja as próximas páginas`,rx+5,ay+2,{s:8,c:MUTE});break}
-      txt(fit(r.a.nome+' · '+nomeSala(r.salaId),rw-10,9),rx+5,ay,{s:9,b:1});ay+=4.6;items.forEach(([t,c])=>{fill(c);doc.circle(rx+6.5,ay-1.1,1,'F');txt(fit(t,rw-16,8),rx+9,ay,{s:8,c});ay+=4.4});ay+=2.6}
+      txt(fit(nomeN(r.a.nome)+' · '+nomeSala(r.salaId),rw-10,9),rx+5,ay,{s:9,b:1});ay+=4.6;items.forEach(([t,c])=>{fill(c);doc.circle(rx+6.5,ay-1.1,1,'F');txt(fit(t,rw-16,8),rx+9,ay,{s:8,c});ay+=4.4});ay+=2.6}
     // detalhes
     doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label);
     let y=34;
@@ -595,7 +598,7 @@ async function gerarPDF(btn){
       const dl=doc.splitTextToSize(r.dias.map(dd).join(', '),cols[5][2]-3),ob=doc.splitTextToSize(obsAluno(r).join(' · ')||'—',cols[6][2]-2),h=Math.max(7,Math.max(dl.length,ob.length)*3.9+3);
       if(y+h>H-14){doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label+' (continuação)');y=34;head()}
       if(r.pct<75){fill('#fdeeee');doc.rect(M,y-4.3,W-2*M,h,'F')}
-      txt(i+1,M+1,y,{s:9,c:MUTE});txt(fit(r.a.nome,58,9),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),30,8.5),M+73,y,{s:8.5,c:MUTE});txt(r.F,M+107,y,{s:9.5,b:1,c:CF});txt(r.pct+'%',M+123,y,{s:9,b:1,c:r.pct<75?CF:INK});
+      txt(i+1,M+1,y,{s:9,c:MUTE});txt(fit(nomeN(r.a.nome),58,9),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),30,8.5),M+73,y,{s:8.5,c:MUTE});txt(r.F,M+107,y,{s:9.5,b:1,c:CF});txt(r.pct+'%',M+123,y,{s:9,b:1,c:r.pct<75?CF:INK});
       doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(MUTE));doc.text(dl,M+139,y);doc.setTextColor(...hx(r.al.length?CF:INK));doc.text(ob,M+199,y);
       doc.setDrawColor(...hx(TRACK));doc.line(M,y+h-4.3,W-M,y+h-4.3);y+=h});
     if(D.fer.length){y+=6;if(y>H-30){doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label);y=34}txt('Feriados no período (não contam)',M,y,{b:1,s:11});y+=6;D.fer.forEach(h=>{txt(`${dd(h.data)}${h.ate?' a '+dd(h.ate):''}  ${h.nome}`,M,y,{s:9});y+=5})}
@@ -911,7 +914,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&admin&&!CLOUD)lock()});
 $('#copy').onclick=async()=>{
   const {rows}=freqData(),s=S.salas[sel];
-  const txt=['Sala\tTurno\tNº\tAluno\tPresenças\tFaltas\tJustificadas\tTransferido\tFrequência %',...rows.map((r,i)=>[s.nome,s.turno,i+1,r.a.nome,r.P,r.F,r.J,r.T,r.pct??''].join('\t'))].join('\n');
+  const txt=['Sala\tTurno\tNº\tAluno\tPresenças\tFaltas\tJustificadas\tTransferido\tFrequência %',...rows.map((r,i)=>[s.nome,s.turno,i+1,nomeN(r.a.nome),r.P,r.F,r.J,r.T,r.pct??''].join('\t'))].join('\n');
   try{await navigator.clipboard.writeText(txt);toast('Tabela copiada — cole no Numbers ou Excel')}catch(err){toast('Não foi possível copiar')}
 };
 $('#rcopy').onclick=async()=>{try{await navigator.clipboard.writeText(relTexto());toast('Relatório copiado — cole no Pages, Notas ou e-mail')}catch(e){toast('Não foi possível copiar')}};
