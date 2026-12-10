@@ -537,7 +537,6 @@ function relTexto(){
   const R=relData(),L=[`RELATÓRIO DE ALUNOS FALTOSOS — ${R.P.label}${R.P.sub?' ('+R.P.sub+')':''}`,`${R.falt.length} alunos faltosos · ${R.tot} faltas · ${R.low} abaixo de 75% · ${R.comAl} com alerta`,''];
   R.falt.forEach((r,i)=>{L.push(`${i+1}. ${nomeN(r.a.nome)} — ${nomeSala(r.salaId)}${r.turno?' ('+r.turno+')':''}`);L.push(`   ${r.F} faltas · frequência ${r.pct}% · dias: ${r.dias.map(dd).join(', ')}`);const o=[...r.al.map(x=>alertaCurto(x)+' — '+alertaDet(x)),...r.pad.map(p=>p.txt+'. '+p.det),...(r.A?[r.A+' falta(s) justificada(s)']:[])];o.forEach(t=>L.push('   • '+t))});
   if(!R.falt.length)L.push('Nenhuma falta neste período.');
-  if(R.fer.length){L.push('','FERIADOS NO PERÍODO (não contam)');R.fer.forEach(h=>L.push(`- ${dd(h.data)}${h.ate?' a '+dd(h.ate):''}: ${h.nome}`))}
   return L.join('\n');
 }
 
@@ -635,9 +634,6 @@ async function gerarPDF(btn){
       if(!ob.length)txt('—',M+198,y,{s:8.5,c:MUTE});
       ob.forEach(([l,c,first],k)=>{if(first){fill(c);doc.circle(M+199,y+k*4.1-1.1,.9,'F')}txt(l,M+202,y+k*4.1,{s:8.2,c})});
       y+=h});
-    if(D.fer.length){y+=6;if(y+8+D.fer.length*5>H-16){doc.addPage();cabecalho('Ficha dos alunos faltosos',true);y=36}
-      txt('Feriados no período (não contam)',M,y,{b:1,s:10.5});y+=6;
-      let fx2=M;D.fer.forEach(h=>{const t=`${dd(h.data)}${h.ate?' a '+dd(h.ate):''} · ${h.nome}`;doc.setFont('helvetica','bold');doc.setFontSize(8);const w=doc.getTextWidth(t)+5;if(fx2+w>W-M){fx2=M;y+=6.5}pill(t,fx2,y,SOFT,MUTE,8);fx2+=w+2.5})}
     // rodapé em todas as páginas
     const tp=doc.getNumberOfPages();
     for(let p=1;p<=tp;p++){doc.setPage(p);stroke(LINE);doc.setLineWidth(.2);doc.line(M,H-11,W-M,H-11);txt('Chamada Escolar',M,H-6.5,{s:7.5,c:MUTE,b:1});txt(`Página ${p} de ${tp}`,W-M,H-6.5,{s:7.5,c:MUTE,a:'right'})}
