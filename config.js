@@ -3,6 +3,7 @@
 // adminEmail precisa ser o mesmo e-mail que está nas regras do Firestore.
 window.CHAMADA_CONFIG = {
   adminEmail: "phillcampinho@gmail.com",
+  escola: "EMEF. \"DR. SIDNEY SCAFF\"",
   firebase: {
     apiKey: "AIzaSyB4SRsG3KNSSkiun9CZ6GCblLfDR_xhPhM",
     authDomain: "chamada-29c9a.firebaseapp.com",

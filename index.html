@@ -331,6 +331,7 @@ const ativos=sid=>alunosDe(sid).filter(a=>!a.saiuEm);
 const naData=(sid,d)=>alunosDe(sid).filter(a=>!a.saiuEm||d<=a.saiuEm);
 const chId=(sid,d)=>sid+'_'+d;
 const chamadasLetivas=()=>Object.values(S.chamadas).filter(c=>letivo(c.data));
+const nomeEscola=()=>S.config.escola||(window.CHAMADA_CONFIG&&window.CHAMADA_CONFIG.escola)||'';
 const pendente=sid=>{const h=today();if(!letivo(h)||!naData(sid,h).length)return false;const c=S.chamadas[chId(sid,h)];return !(c&&Object.keys(c.marcas||{}).length)};
 const turnosVisiveis=()=>TURNOS.filter(t=>t==='Manhã'||t==='Tarde'||salasList(t).length);
 function fixSel(){const l=salasList(turno);if(!l.find(s=>s.id===sel)){sel=l[0]?l[0].id:null;ls.set('cham-sel',sel)}}
@@ -532,7 +533,7 @@ function renderRel(v){
   const lista=R.falt.filter(r=>fil==='alerta'?r.al.length:fil==='baixa'?r.pct<75:fil==='padrao'?r.pad.length:true);
   const mx=Math.max(1,...R.falt.flatMap(r=>r.sem));
   v.innerHTML=`<div class="cards4"><div class="big f"><b>${R.falt.length}</b><span>Alunos com 3+ faltas</span></div><div class="big f"><b>${R.tot}</b><span>Faltas no período</span></div><div class="big f"><b>${R.low}</b><span>Abaixo de 75%</span></div><div class="big t"><b>${R.comAl}</b><span>Com alerta de faltas</span></div></div>
-  <p class="note">${esc(S.config.escola||'Toda a escola')} · ${esc(R.P.label)}${R.P.sub?' ('+R.P.sub+')':''} · lista os alunos com 3 faltas ou mais (ou com alerta) · só dias letivos${R.fer.length?' · feriados no período: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
+  <p class="note">${esc(nomeEscola()||'Toda a escola')} · ${esc(R.P.label)}${R.P.sub?' ('+R.P.sub+')':''} · lista os alunos com 3 faltas ou mais (ou com alerta) · só dias letivos${R.fer.length?' · feriados no período: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
   <div class="sec" style="margin-top:18px">${lista.length?`<div class="fcs">${lista.map((r,i)=>`<div class="fc${r.pct<75?' low':''}" data-ficha="${esc(r.aid)}" role="button" tabindex="0" style="cursor:pointer">
     <div class="fh"><span class="av" style="background:color-mix(in srgb,var(--f) 14%,var(--card));color:var(--f)">${esc(initials(nomeN(r.a.nome)))}</span><span class="fn"><b>${i+1}. ${esc(nomeN(r.a.nome))}</b><small>${esc(nomeSala(r.salaId))}${r.turno?' · '+esc(r.turno):''}${r.a.saiuEm?' · saiu em '+dm(r.a.saiuEm):''}</small></span>
     <span class="fnum"><b>${r.F}</b><small>falta${r.F>1?'s':''}</small></span><span class="fnum"><b style="color:${r.pct<75?'var(--f)':'var(--ink)'}">${r.pct}%</b><small>frequência</small></span></div>
@@ -583,7 +584,7 @@ async function gerarPDF(btn){
       icone(M,cont?10:12,cont?7:9);
       txt(titulo,M+(cont?10:12),cont?15.5:18.6,{b:1,s:cont?13:20});
       txt(periodo+' · só dias letivos',M+(cont?10:12),cont?20:25,{s:cont?8.5:10,c:MUTE});
-      txt(fit(S.config.escola||'Toda a escola',90,10,1),W-M,cont?15.5:17,{b:1,s:10,a:'right'});
+      txt(fit(nomeEscola()||'Toda a escola',90,10,1),W-M,cont?15.5:17,{b:1,s:10,a:'right'});
       txt('Gerado em '+dm(today()),W-M,cont?20:22.5,{s:8.5,c:MUTE,a:'right'});
       stroke(LINE);doc.setLineWidth(.3);doc.line(M,cont?24:30,W-M,cont?24:30);
     };
@@ -828,7 +829,7 @@ async function pdfFicha(aid,btn){
     const cor=p=>p==null?MUTE:p<75?CF:p<90?'#c46a00':'#1f8a3c',corBg=p=>p==null?SOFT:p<75?tint(CF,.15):p<90?tint(ORG,.15):tint(CP,.15);
     fill(BLUE);doc.roundedRect(M,14,9,9,2.2,2.2,'F');doc.setDrawColor(255,255,255);doc.setLineWidth(.8);doc.lines([[1.5,1.5],[3,-3.2]],M+2.4,M+2.7,[1,1],'S',false);
     txt('Ficha de frequência do aluno',M+12,20.6,{b:1,s:16});txt('Ano letivo de '+F.ano+' · só dias letivos',M+12,26,{s:9,c:MUTE});
-    txt(fit(S.config.escola||'',70,9.5,1),W-M,19,{b:1,s:9.5,a:'right'});txt('Gerado em '+dm(today()),W-M,24.5,{s:8,c:MUTE,a:'right'});
+    txt(fit(nomeEscola(),70,9.5,1),W-M,19,{b:1,s:9.5,a:'right'});txt('Gerado em '+dm(today()),W-M,24.5,{s:8,c:MUTE,a:'right'});
     stroke(LINE);doc.setLineWidth(.3);doc.line(M,31,W-M,31);
     txt(fit(nomeN(a.nome),W-2*M,18,1),M,43,{b:1,s:18});
     txt([nomeSala(a.salaId),sl&&sl.turno,a.matricula&&'Matrícula '+a.matricula,a.saiuEm&&'Saiu da escola em '+dm(a.saiuEm)].filter(Boolean).join(' · '),M,49.5,{s:10,c:MUTE});
@@ -876,7 +877,7 @@ function feriadosView(yy){
   const f=modal(`<div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;text-align:left">Calendário escolar</h3><span class="sp"></span><button type="button" class="btn sm" id="fyPrev" aria-label="Ano anterior">‹</button><b style="font-size:20px;min-width:52px;text-align:center">${y}</b><button type="button" class="btn sm" id="fyNext" aria-label="Próximo ano">›</button></div>
   <p style="margin-top:10px">Fora do ano letivo, nas férias, nos fins de semana e nos feriados não há chamada, e esses dias não entram na frequência nem nos alertas.${admin?'':CLOUD?' Só o administrador edita.':' Entre no modo administrador para editar.'}</p>
   <h4>Escola</h4>
-  <div style="background:var(--card);border-radius:10px;padding:2px 14px 12px"><label for="enome" style="margin-left:0">Nome da escola (aparece nos relatórios)</label><input id="enome" maxlength="80" value="${esc(S.config.escola||'')}" placeholder="Ex.: E.E. Professor Fulano de Tal" ${dis} style="background:var(--fill)"></div>
+  <div style="background:var(--card);border-radius:10px;padding:2px 14px 12px"><label for="enome" style="margin-left:0">Nome da escola (aparece nos relatórios)</label><input id="enome" maxlength="80" value="${esc(nomeEscola())}" placeholder="Ex.: E.E. Professor Fulano de Tal" ${dis} style="background:var(--fill)"></div>
   <h4>Ano letivo de ${y}</h4>
   <div class="two" style="background:var(--card);border-radius:10px;padding:6px 14px 12px"><div><label for="ali" style="margin-left:0">Início das aulas</label><input id="ali" type="date" value="${c.inicio||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div><div><label for="alf" style="margin-left:0">Fim das aulas</label><input id="alf" type="date" value="${c.fim||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div></div>
   <p class="note" style="text-align:left">${prev!=null?`<b style="color:${prev>=200?'var(--p)':'var(--o)'}">${prev} dias letivos previstos</b> em ${y} (a LDB exige pelo menos 200), já descontando fins de semana, feriados e férias.`:'Defina o início e o fim para o app contar os dias letivos previstos.'}</p>
