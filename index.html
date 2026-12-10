@@ -235,7 +235,7 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}td.low{color:
     <button class="btn" id="copy">Copiar tabela</button>
   </div>
   <div class="bar" data-for="rel" hidden>
-    <select id="rmes" aria-label="Mês do relatório"></select>
+    <select id="rmes" aria-label="Período do relatório"></select>
     <select id="rfil" aria-label="Filtro"><option value="">Todos os faltosos</option><option value="alerta">Só com alerta de faltas</option><option value="baixa">Só abaixo de 75%</option><option value="padrao">Só com padrão de falta</option></select>
     <span class="sp"></span>
     <button class="btn" id="rcopy">Copiar relatório</button>
@@ -395,7 +395,7 @@ function renderChamada(v){
   const k={P:0,F:0,J:0,T:0};al.forEach(a=>{if(k[m[a.id]]!==undefined)k[m[a.id]]++});const feitos=k.P+k.F+k.J+k.T;
   if(!al.length){v.innerHTML=`<div class="off"><b>Sala sem alunos</b><p>${admin?'Adicione os alunos para fazer a chamada.':'O administrador precisa cadastrar os alunos desta sala.'}</p>${admin?'<p style="margin-top:16px"><button class="btn pri" data-goalunos>+ Adicionar alunos</button></p>':''}</div>`;return}
   const al3=unicos(alertas([sel],w=>w===semana(date)));
-  v.innerHTML=`<div class="day" style="margin-bottom:12px"><h2>${esc(longDate(date))}</h2><span class="sp"></span><button class="btn sm" id="allP">Todos presentes</button><button class="btn sm ghost" id="clr">Limpar</button></div>
+  v.innerHTML=`<div class="day" style="margin-bottom:12px"><h2>${esc(longDate(date))}</h2>${(b=>b?`<span class="tg a">${b.n}º bimestre</span>`:'')(bimDe(date))}<span class="sp"></span><button class="btn sm" id="allP">Todos presentes</button><button class="btn sm ghost" id="clr">Limpar</button></div>
   ${al3.length?`<div class="alert noprint">${warn}<div><b>Atenção:</b> ${al3.length>1?'estes alunos chegaram':'chegou'} a 3 faltas seguidas ou na semana — ${al3.map(x=>`<b>${esc(S.alunos[x.aid].nome)}</b> (${alertaCurto(x)})`).join(', ')}.</div><button class="btn sm" data-gorel>Ver relatório</button></div>`:''}
   <div class="kpis"><div class="kpi"><b>${feitos}/${al.length}</b>marcados</div><div class="kpi p"><b>${k.P}</b>presentes</div><div class="kpi f"><b>${k.F}</b>faltas</div><div class="kpi a"><b>${k.J}</b>justificadas</div><div class="kpi t"><b>${k.T}</b>transferidos</div></div>
   <div class="prog"><i style="width:${al.length?feitos/al.length*100:0}%"></i></div>
@@ -411,14 +411,14 @@ function renderAlunos(v){
   ${sairam.length?`<div class="sec"><h2>Saíram da escola</h2><div class="list">${sairam.map(a=>`<div class="row"><span class="av">${esc(initials(a.nome))}</span><span class="nm"><b>${esc(a.nome)}</b><small>Transferido em ${dm(a.saiuEm)} · histórico mantido</small></span>${admin?`<span class="acts"><button class="btn sm" data-volta="${esc(a.id)}">Voltar para a lista</button></span>`:''}</div>`).join('')}</div></div>`:''}`;
 }
 function freqData(){
-  const per=$('#per').value;
-  const docs=chamadasLetivas().filter(c=>c.salaId===sel&&(!per||c.data.startsWith(per))&&Object.keys(c.marcas||{}).length);
+  const P=periodo($('#per').value);
+  const docs=chamadasLetivas().filter(c=>c.salaId===sel&&inP(P,c.data)&&Object.keys(c.marcas||{}).length);
   const rows=alunosDe(sel).filter(a=>!a.saiuEm||docs.some(c=>c.marcas[a.id])).map(a=>{let P=0,F=0,J=0,T=0;docs.forEach(c=>{const x=c.marcas[a.id];if(x==='P')P++;else if(x==='F')F++;else if(x==='J')J++;else if(x==='T')T++});const t=P+F;return{a,P,F,J,T,t,pct:t?Math.round(P/t*100):null}});
   return{rows,docs:docs.sort((a,b)=>b.data.localeCompare(a.data))};
 }
 function renderFreq(v){
-  const months=[...new Set(chamadasLetivas().filter(c=>c.salaId===sel).map(c=>c.data.slice(0,7)))].sort().reverse(),cur=$('#per').value;
-  $('#per').innerHTML='<option value="">Todo o período</option>'+months.map(m=>`<option value="${m}" ${m===cur?'selected':''}>${esc(mesNome(m))}</option>`).join('');
+  const cur=$('#per').value;
+  $('#per').innerHTML=opcoesPeriodo(chamadasLetivas().filter(c=>c.salaId===sel).map(c=>c.data),cur,true);
   const {rows,docs}=freqData(),low=rows.filter(r=>r.pct!==null&&r.pct<75).length;
   v.innerHTML=`<div class="cards3"><div class="big"><b>${docs.length}</b><span>Dias letivos com chamada</span></div><div class="big f"><b>${low}</b><span>Abaixo de 75%</span></div><div class="big p"><b>${rows.filter(r=>r.pct!==null&&r.pct>=75).length}</b><span>Frequência em dia</span></div></div>
   <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td>${esc(r.a.nome)}${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
@@ -432,6 +432,23 @@ const wdOf=s=>new Date(s+'T12:00:00').getDay();
 const semana=s=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
 const semLabel=w=>`${dd(w)} a ${dd(shift(w,4))}`;
 const mesNome=m=>cap(new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}));
+function bimestres(y){return ((anoCfg(y).bimestres)||[]).map((x,i)=>x&&x.inicio&&x.fim?{n:i+1,inicio:x.inicio,fim:x.fim}:null).filter(Boolean)}
+function bimDe(d){return bimestres(+d.slice(0,4)).find(b=>d>=b.inicio&&d<=b.fim)||null}
+function diasLetivos(a,b){let n=0;for(let d=a;d<=b;d=shift(d,1))if(letivo(d))n++;return n}
+function periodo(v){
+  if(v&&v.startsWith('m:')){const m=v.slice(2);return{ini:m+'-01',fim:iso(new Date(+m.slice(0,4),+m.slice(5,7),0,12)),label:mesNome(m),arq:m}}
+  if(v&&v.startsWith('b:')){const [,y,n]=v.split(':'),b=bimestres(+y).find(x=>x.n===+n);if(b)return{ini:b.inicio,fim:b.fim,label:`${n}º bimestre de ${y}`,sub:`${dm(b.inicio)} a ${dm(b.fim)}`,arq:`${y}-${n}bimestre`}}
+  return{ini:'0000-00-00',fim:'9999-12-31',label:'Todo o período',arq:'tudo',tudo:true};
+}
+const inP=(P,d)=>d>=P.ini&&d<=P.fim;
+function periodoPadrao(){const b=bimDe(today());return b?`b:${today().slice(0,4)}:${b.n}`:'m:'+today().slice(0,7)}
+function opcoesPeriodo(datas,cur,comTudo){
+  const anos=[...new Set([...datas.map(d=>d.slice(0,4)),today().slice(0,4)])].sort().reverse();
+  const meses=[...new Set([...datas.map(d=>d.slice(0,7)),today().slice(0,7)])].sort().reverse();
+  const op=(v,t)=>`<option value="${v}" ${v===cur?'selected':''}>${esc(t)}</option>`;
+  const bims=anos.flatMap(y=>bimestres(+y).map(b=>op(`b:${y}:${b.n}`,`${b.n}º bimestre de ${y}`)));
+  return (comTudo?op('','Todo o período'):'')+(bims.length?`<optgroup label="Bimestres">${bims.join('')}</optgroup>`:'')+`<optgroup label="Meses">${meses.map(m=>op('m:'+m,mesNome(m))).join('')}</optgroup>`;
+}
 const idsEscopo=e=>e==='sala'?[sel]:salasList(e==='turno'?turno:null).map(s=>s.id);
 function registros(ids){
   const docs=chamadasLetivas().filter(c=>ids.includes(c.salaId)).sort((a,b)=>a.data.localeCompare(b.data)),out=new Map();
@@ -476,46 +493,46 @@ function padroes(ids){
   return{alunos:res.sort((a,b)=>b.peso-a.peso),turma};
 }
 function relData(){
-  const mes=$('#rmes').value||today().slice(0,7),ids=salasList().map(s=>s.id),out=registros(ids);
-  const al=alertas(ids,w=>w.slice(0,7)===mes||shift(w,4).slice(0,7)===mes),pad=padroes(ids).alunos;
-  const fimMes=iso(new Date(+mes.slice(0,4),+mes.slice(5,7),0,12));
-  const ws=[];for(let w=semana(mes+'-01');w<=fimMes;w=shift(w,7))if(shift(w,4)>=mes+'-01')ws.push(w);
-  const atest={};chamadasLetivas().forEach(c=>{if(!c.data.startsWith(mes))return;for(const [aid,x] of Object.entries(c.marcas||{}))if(x==='J')atest[aid]=(atest[aid]||0)+1});
+  const P=periodo($('#rmes').value||periodoPadrao()),ids=salasList().map(s=>s.id),out=registros(ids);
+  const al=alertas(ids,w=>shift(w,4)>=P.ini&&w<=P.fim),pad=padroes(ids).alunos;
+  const ws=[];for(let w=semana(P.ini);w<=P.fim;w=shift(w,7))if(shift(w,4)>=P.ini)ws.push(w);
+  const atest={};chamadasLetivas().forEach(c=>{if(!inP(P,c.data))return;for(const [aid,x] of Object.entries(c.marcas||{}))if(x==='J')atest[aid]=(atest[aid]||0)+1});
   const falt=[];
   for(const [aid,l] of out){
-    const m=l.filter(r=>r.data.startsWith(mes)),F=m.filter(r=>r.x==='F');if(!F.length)continue;
+    const m=l.filter(r=>inP(P,r.data)),F=m.filter(r=>r.x==='F');if(!F.length)continue;
     const a=S.alunos[aid],sid=a.salaId||m[m.length-1].salaId;
     falt.push({aid,a,salaId:sid,turno:S.salas[sid]?S.salas[sid].turno:'',F:F.length,dias:F.map(r=>r.data),pct:Math.round((m.length-F.length)/m.length*100),A:atest[aid]||0,
       al:al.filter(x=>x.aid===aid),pad:pad.filter(x=>x.aid===aid),sem:ws.map(w=>F.filter(r=>semana(r.data)===w).length)});
   }
   falt.sort((a,b)=>b.F-a.F||a.pct-b.pct||byName(a.a,b.a));
-  const fer=[...nacionais(+mes.slice(0,4)).filter(h=>h.data.startsWith(mes)&&!S.config.nacOff.includes(h.id)),...munDoAno(+mes.slice(0,4)).filter(h=>h.data.startsWith(mes)||(h.ate||'').startsWith(mes))];
-  return{mes,falt,ws,fer,tot:falt.reduce((n,r)=>n+r.F,0),low:falt.filter(r=>r.pct<75).length,comAl:falt.filter(r=>r.al.length).length,comPad:falt.filter(r=>r.pad.length).length};
+  const anosP=[...new Set([P.ini.slice(0,4),P.fim.slice(0,4)])];
+  const fer=anosP.flatMap(y=>[...nacionais(+y).filter(h=>!S.config.nacOff.includes(h.id)),...munDoAno(+y)]).filter(h=>inP(P,h.data)||(h.ate&&h.ate>=P.ini&&h.data<=P.fim)).filter((h,i,a)=>a.findIndex(x=>x.data===h.data&&x.nome===h.nome)===i).sort((a,b)=>a.data.localeCompare(b.data));
+  return{P,falt,ws,fer,tot:falt.reduce((n,r)=>n+r.F,0),low:falt.filter(r=>r.pct<75).length,comAl:falt.filter(r=>r.al.length).length,comPad:falt.filter(r=>r.pad.length).length};
 }
 const alertaLongo=x=>alertaCurto(x).replace(/^(\d+) /,'$1 faltas ');
 const obsAluno=r=>[...r.al.map(alertaLongo),...r.pad.map(p=>p.txt),...(r.A?[`${r.A} falta${r.A>1?'s':''} justificada${r.A>1?'s':''}`]:[])];
 function renderRel(v){
   const ms=new Set([today().slice(0,7)]);chamadasLetivas().forEach(c=>ms.add(c.data.slice(0,7)));
-  const cur=$('#rmes').value||today().slice(0,7);
-  $('#rmes').innerHTML=[...ms].sort().reverse().map(m=>`<option value="${m}" ${m===cur?'selected':''}>${esc(mesNome(m))}</option>`).join('');
+  const cur=$('#rmes').value||periodoPadrao();
+  $('#rmes').innerHTML=opcoesPeriodo([...ms].map(m=>m+'-01'),cur,false);
   const R=relData(),fil=$('#rfil').value;
   const lista=R.falt.filter(r=>fil==='alerta'?r.al.length:fil==='baixa'?r.pct<75:fil==='padrao'?r.pad.length:true);
   const mx=Math.max(1,...R.falt.flatMap(r=>r.sem));
-  v.innerHTML=`<div class="cards4"><div class="big f"><b>${R.falt.length}</b><span>Alunos faltosos</span></div><div class="big f"><b>${R.tot}</b><span>Faltas no mês</span></div><div class="big f"><b>${R.low}</b><span>Abaixo de 75%</span></div><div class="big t"><b>${R.comAl}</b><span>Com alerta de faltas</span></div></div>
-  <p class="note">Toda a escola · ${esc(mesNome(R.mes))} · só dias letivos${R.fer.length?' · feriados no mês: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
+  v.innerHTML=`<div class="cards4"><div class="big f"><b>${R.falt.length}</b><span>Alunos faltosos</span></div><div class="big f"><b>${R.tot}</b><span>Faltas no período</span></div><div class="big f"><b>${R.low}</b><span>Abaixo de 75%</span></div><div class="big t"><b>${R.comAl}</b><span>Com alerta de faltas</span></div></div>
+  <p class="note">Toda a escola · ${esc(R.P.label)}${R.P.sub?' ('+R.P.sub+')':''} · só dias letivos${R.fer.length?' · feriados no período: '+R.fer.map(h=>esc(h.nome)+' ('+dd(h.data)+(h.ate?' a '+dd(h.ate):'')+')').join(', '):''}</p>
   <div class="sec" style="margin-top:18px">${lista.length?`<div class="fcs">${lista.map((r,i)=>`<div class="fc${r.pct<75?' low':''}">
     <div class="fh"><span class="av" style="background:color-mix(in srgb,var(--f) 14%,var(--card));color:var(--f)">${esc(initials(r.a.nome))}</span><span class="fn"><b>${i+1}. ${esc(r.a.nome)}</b><small>${esc(nomeSala(r.salaId))}${r.turno?' · '+esc(r.turno):''}${r.a.saiuEm?' · saiu em '+dm(r.a.saiuEm):''}</small></span>
     <span class="fnum"><b>${r.F}</b><small>falta${r.F>1?'s':''}</small></span><span class="fnum"><b style="color:${r.pct<75?'var(--f)':'var(--ink)'}">${r.pct}%</b><small>frequência</small></span></div>
     <div class="wks">${R.ws.map((w,j)=>`<span title="Semana de ${semLabel(w)}"><i style="height:${Math.max(r.sem[j]?14:3,r.sem[j]/mx*100)}%;${r.sem[j]?'':'background:var(--line)'}"></i><small>${dd(w)}</small></span>`).join('')}</div>
     <div class="dias">${r.dias.map(d=>`<span>${dd(d)}</span>`).join('')}</div>
     ${obsAluno(r).length?`<div class="tags">${r.al.map(x=>`<span class="tg f">${esc(alertaLongo(x))}</span>`).join('')}${r.pad.map(p=>`<span class="tg t">${esc(p.txt)}</span>`).join('')}${r.A?`<span class="tg a">${r.A} justificada${r.A>1?'s':''}</span>`:''}</div>`:''}
-  </div>`).join('')}</div>`:`<div class="off" style="padding:30px"><p>${R.falt.length?'Nenhum aluno neste filtro.':'Nenhuma falta neste mês.'}</p></div>`}</div>`;
+  </div>`).join('')}</div>`:`<div class="off" style="padding:30px"><p>${R.falt.length?'Nenhum aluno neste filtro.':'Nenhuma falta neste período.'}</p></div>`}</div>`;
 }
 function relTexto(){
-  const R=relData(),L=[`RELATÓRIO DE ALUNOS FALTOSOS — ${mesNome(R.mes)}`,`${R.falt.length} alunos faltosos · ${R.tot} faltas · ${R.low} abaixo de 75% · ${R.comAl} com alerta`,''];
+  const R=relData(),L=[`RELATÓRIO DE ALUNOS FALTOSOS — ${R.P.label}${R.P.sub?' ('+R.P.sub+')':''}`,`${R.falt.length} alunos faltosos · ${R.tot} faltas · ${R.low} abaixo de 75% · ${R.comAl} com alerta`,''];
   R.falt.forEach((r,i)=>{L.push(`${i+1}. ${r.a.nome} — ${nomeSala(r.salaId)}${r.turno?' ('+r.turno+')':''}`);L.push(`   ${r.F} faltas · frequência ${r.pct}% · dias: ${r.dias.map(dd).join(', ')}`);const o=[...r.al.map(x=>alertaCurto(x)+' — '+alertaDet(x)),...r.pad.map(p=>p.txt+'. '+p.det),...(r.A?[r.A+' falta(s) justificada(s)']:[])];o.forEach(t=>L.push('   • '+t))});
-  if(!R.falt.length)L.push('Nenhuma falta neste mês.');
-  if(R.fer.length){L.push('','FERIADOS NO MÊS (não contam)');R.fer.forEach(h=>L.push(`- ${dd(h.data)}${h.ate?' a '+dd(h.ate):''}: ${h.nome}`))}
+  if(!R.falt.length)L.push('Nenhuma falta neste período.');
+  if(R.fer.length){L.push('','FERIADOS NO PERÍODO (não contam)');R.fer.forEach(h=>L.push(`- ${dd(h.data)}${h.ate?' a '+dd(h.ate):''}: ${h.nome}`))}
   return L.join('\n');
 }
 
@@ -547,40 +564,40 @@ async function gerarPDF(btn){
     let page=1;
     const header=sub=>{fill(BAND);doc.rect(0,0,W,24,'F');txt('Relatório de alunos faltosos',M,11,{b:1,s:17,c:BINK});txt(sub,M,18.5,{s:10,c:BINK});txt('Toda a escola',W-M,11,{b:1,s:11,c:BINK,a:'right'});txt('Gerado em '+dm(today()),W-M,18.5,{s:9,c:BINK,a:'right'});txt('Chamada Escolar · página '+page,W-M,H-6,{s:7.5,c:MUTE,a:'right'})};
     const box=(x,y,w,h,t,sub)=>{fill(PANEL);doc.roundedRect(x,y,w,h,3,3,'F');txt(t,x+5,y+8,{b:1,s:11});if(sub)txt(sub,x+5,y+13,{s:7.5,c:MUTE})};
-    header(mesNome(D.mes)+' · só dias letivos');
-    const kp=[['Alunos faltosos',D.falt.length,CF],['Faltas no mês',D.tot,CF],['Abaixo de 75%',D.low,D.low?CF:INK],['Com alerta de faltas',D.comAl,D.comAl?CF:INK],['Com padrão de falta',D.comPad,CT]];
+    header(D.P.label+(D.P.sub?' ('+D.P.sub+')':'')+' · só dias letivos');
+    const kp=[['Alunos faltosos',D.falt.length,CF],['Faltas no período',D.tot,CF],['Abaixo de 75%',D.low,D.low?CF:INK],['Com alerta de faltas',D.comAl,D.comAl?CF:INK],['Com padrão de falta',D.comPad,CT]];
     const kw=(W-2*M-4*4)/5;
     kp.forEach(([l,v,c],i)=>{const x=M+i*(kw+4);fill(PANEL);doc.roundedRect(x,30,kw,24,3,3,'F');fill(c);doc.roundedRect(x,30,2.2,24,1,1,'F');txt(l,x+6,37,{s:8,c:MUTE,b:1});txt(v,x+6,49,{s:20,b:1,c})});
     // ranking
     const lw=168,rw=W-2*M-lw-6;
-    box(M,60,lw,138,'Alunos que mais faltaram','Barra = faltas no mês · vermelho = frequência abaixo de 75%');
+    box(M,60,lw,138,'Alunos que mais faltaram','Barra = faltas no período · vermelho = frequência abaixo de 75%');
     const top=D.falt.slice(0,15),mxf=Math.max(1,...top.map(r=>r.F));
-    if(!top.length)txt('Nenhuma falta neste mês.',M+lw/2,130,{c:MUTE,a:'center',s:10});
+    if(!top.length)txt('Nenhuma falta neste período.',M+lw/2,130,{c:MUTE,a:'center',s:10});
     top.forEach((r,i)=>{const y=78+i*7.9;txt(i+1,M+8,y+3,{s:8,c:MUTE,a:'right'});txt(fit(r.a.nome,54,8.5),M+11,y+3,{s:8.5,b:1});txt(fit(nomeSala(r.salaId),24,7.5),M+67,y+3,{s:7.5,c:MUTE});
       const bx=M+93,bw=lw-93-26;fill(TRACK);doc.roundedRect(bx,y,bw,4.2,1,1,'F');fill(r.pct<75?CF:'#ff9500');doc.roundedRect(bx,y,Math.max(2,r.F/mxf*bw),4.2,1,1,'F');
       txt(r.F,M+lw-17,y+3.3,{s:8.5,b:1,c:CF,a:'right'});txt(r.pct+'%',M+lw-5,y+3.3,{s:8,c:r.pct<75?CF:MUTE,a:'right',b:r.pct<75})});
     // atenção
     const rx=M+lw+6;box(rx,60,rw,138,'Precisa de atenção','Alertas de 3 faltas e padrões encontrados');
     const at=D.falt.filter(r=>r.al.length||r.pad.length);let ay=78;
-    if(!at.length)txt('Nenhum alerta ou padrão neste mês.',rx+rw/2,130,{c:MUTE,a:'center',s:9.5});
+    if(!at.length)txt('Nenhum alerta ou padrão neste período.',rx+rw/2,130,{c:MUTE,a:'center',s:9.5});
     for(const r of at){const items=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])];if(ay+5+items.length*4.5>192){txt(`+ ${at.length-at.indexOf(r)} aluno(s) — veja as próximas páginas`,rx+5,ay+2,{s:8,c:MUTE});break}
       txt(fit(r.a.nome+' · '+nomeSala(r.salaId),rw-10,9),rx+5,ay,{s:9,b:1});ay+=4.6;items.forEach(([t,c])=>{fill(c);doc.circle(rx+6.5,ay-1.1,1,'F');txt(fit(t,rw-16,8),rx+9,ay,{s:8,c});ay+=4.4});ay+=2.6}
     // detalhes
-    doc.addPage();page++;header('Ficha dos alunos faltosos — '+mesNome(D.mes));
+    doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label);
     let y=34;
     const cols=[[M,'Nº',10],[M+10,'Aluno',60],[M+72,'Sala',32],[M+106,'Faltas',14],[M+122,'Freq.',14],[M+138,'Dias das faltas',58],[M+198,'Observações',W-M-(M+198)]];
     const head=()=>{fill(PANEL);doc.rect(M,y-4.5,W-2*M,7,'F');cols.forEach(([x,l])=>txt(l,x+1,y,{s:8,b:1,c:MUTE}));y+=7};
-    if(!D.falt.length)txt('Nenhuma falta neste mês.',M,y,{s:10,c:MUTE});else head();
+    if(!D.falt.length)txt('Nenhuma falta neste período.',M,y,{s:10,c:MUTE});else head();
     D.falt.forEach((r,i)=>{
       doc.setFont('helvetica','normal');doc.setFontSize(8.5);
       const dl=doc.splitTextToSize(r.dias.map(dd).join(', '),cols[5][2]-3),ob=doc.splitTextToSize(obsAluno(r).join(' · ')||'—',cols[6][2]-2),h=Math.max(7,Math.max(dl.length,ob.length)*3.9+3);
-      if(y+h>H-14){doc.addPage();page++;header('Ficha dos alunos faltosos — '+mesNome(D.mes)+' (continuação)');y=34;head()}
+      if(y+h>H-14){doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label+' (continuação)');y=34;head()}
       if(r.pct<75){fill('#fdeeee');doc.rect(M,y-4.3,W-2*M,h,'F')}
       txt(i+1,M+1,y,{s:9,c:MUTE});txt(fit(r.a.nome,58,9),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),30,8.5),M+73,y,{s:8.5,c:MUTE});txt(r.F,M+107,y,{s:9.5,b:1,c:CF});txt(r.pct+'%',M+123,y,{s:9,b:1,c:r.pct<75?CF:INK});
       doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(MUTE));doc.text(dl,M+139,y);doc.setTextColor(...hx(r.al.length?CF:INK));doc.text(ob,M+199,y);
       doc.setDrawColor(...hx(TRACK));doc.line(M,y+h-4.3,W-M,y+h-4.3);y+=h});
-    if(D.fer.length){y+=6;if(y>H-30){doc.addPage();page++;header('Ficha dos alunos faltosos — '+mesNome(D.mes));y=34}txt('Feriados no mês (não contam)',M,y,{b:1,s:11});y+=6;D.fer.forEach(h=>{txt(`${dd(h.data)}${h.ate?' a '+dd(h.ate):''}  ${h.nome}`,M,y,{s:9});y+=5})}
-    const nome=`alunos-faltosos-${D.mes}.pdf`;
+    if(D.fer.length){y+=6;if(y>H-30){doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label);y=34}txt('Feriados no período (não contam)',M,y,{b:1,s:11});y+=6;D.fer.forEach(h=>{txt(`${dd(h.data)}${h.ate?' a '+dd(h.ate):''}  ${h.nome}`,M,y,{s:9});y+=5})}
+    const nome=`alunos-faltosos-${D.P.arq}.pdf`;
     const ns=await downloadsNs();
     if(ns){try{await ns.save({filename:nome,data:doc.output('blob')});toast('PDF salvo')}catch(e){if(!e||e.code!=='declined')toast('Não foi possível salvar o PDF aqui')}}
     else{doc.save(nome);toast('PDF gerado')}
@@ -723,6 +740,10 @@ function feriadosView(yy){
   <h4>Ano letivo de ${y}</h4>
   <div class="two" style="background:var(--card);border-radius:10px;padding:6px 14px 12px"><div><label for="ali" style="margin-left:0">Início das aulas</label><input id="ali" type="date" value="${c.inicio||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div><div><label for="alf" style="margin-left:0">Fim das aulas</label><input id="alf" type="date" value="${c.fim||''}" min="${y}-01-01" max="${y}-12-31" ${dis} style="background:var(--fill)"></div></div>
   <p class="note" style="text-align:left">${prev!=null?`<b style="color:${prev>=200?'var(--p)':'var(--o)'}">${prev} dias letivos previstos</b> em ${y} (a LDB exige pelo menos 200), já descontando fins de semana, feriados e férias.`:'Defina o início e o fim para o app contar os dias letivos previstos.'}</p>
+  <h4>Bimestres de ${y}</h4>
+  <div style="background:var(--card);border-radius:10px;padding:2px 14px 12px">${[1,2,3,4].map(n=>{const b=(c.bimestres||[])[n-1]||{};const nd=b.inicio&&b.fim&&b.fim>=b.inicio?diasLetivos(b.inicio,b.fim):null;return `<div class="two"><div><label style="margin-left:0">${n}º bimestre — início</label><input type="date" data-bi="${n-1}" data-k="inicio" value="${b.inicio||''}" ${dis} style="background:var(--fill)"></div><div><label style="margin-left:0">Fim${nd!=null?` · ${nd} dias letivos`:''}</label><input type="date" data-bi="${n-1}" data-k="fim" value="${b.fim||''}" ${dis} style="background:var(--fill)"></div></div>`}).join('')}
+  ${admin?`<button type="button" class="btn" id="biAuto" style="width:100%;min-height:44px;margin-top:12px" ${c.inicio&&c.fim?'':'disabled'}>Dividir o ano letivo em 4 bimestres iguais</button>`:''}</div>
+  <p class="note" style="text-align:left">${admin?'Ajuste as datas se a escola usar outra divisão. ':''}A Frequência, o Relatório e o PDF podem ser vistos por bimestre.</p>
   <h4>Férias e recessos de ${y}</h4><div>${fer.length?fer.map(h=>linha(h)).join(''):`<div class="fer"><span class="nm" style="color:var(--mute)">Nenhum período cadastrado.</span></div>`}</div>
   ${admin?'':CLOUD?'<p class="note" style="text-align:left">Só o administrador cadastra férias.</p>':'<button type="button" class="btn" id="ferAdm2" style="width:100%;min-height:44px;margin-top:8px">Entrar como administrador para definir ano letivo e férias</button>'}
   ${admin?`<div style="background:var(--card);border-radius:10px;padding:4px 14px 14px;margin-top:8px"><label for="vnm" style="margin-left:0">Nome</label><input id="vnm" maxlength="60" placeholder="Ex.: Férias de julho" style="background:var(--fill)">
@@ -738,8 +759,13 @@ function feriadosView(yy){
   <div class="foot">${admin||CLOUD?'':'<button type="button" class="btn l" id="ferAdm">Entrar como administrador</button>'}<button type="button" class="btn pri" data-x>OK</button></div>`,()=>false,true);
   const q=id=>f.querySelector('#'+id),again=()=>{persist();render();feriadosView(y)};
   q('fyPrev').onclick=()=>feriadosView(y-1);q('fyNext').onclick=()=>feriadosView(y+1);
-  const salvaAno=()=>{const i=q('ali').value,fi=q('alf').value;if(i&&fi&&fi<i){toast('O fim das aulas é antes do início');return}S.config.anos=S.config.anos||{};S.config.anos[y]={...(i?{inicio:i}:{}),...(fi?{fim:fi}:{})};again();toast('Ano letivo salvo')};
+  const salvaAno=()=>{const i=q('ali').value,fi=q('alf').value;if(i&&fi&&fi<i){toast('O fim das aulas é antes do início');return}S.config.anos=S.config.anos||{};const ant={...(S.config.anos[y]||{})};delete ant.inicio;delete ant.fim;S.config.anos[y]={...ant,...(i?{inicio:i}:{}),...(fi?{fim:fi}:{})};again();toast('Ano letivo salvo')};
   if(admin){q('ali').addEventListener('change',salvaAno);q('alf').addEventListener('change',salvaAno);
+    const bimSet=list=>{S.config.anos=S.config.anos||{};S.config.anos[y]={...(S.config.anos[y]||{}),bimestres:list};again()};
+    f.querySelectorAll('[data-bi]').forEach(inp=>inp.addEventListener('change',()=>{const list=[0,1,2,3].map(i=>({...((anoCfg(y).bimestres||[])[i]||{})}));const i=+inp.dataset.bi;if(inp.value)list[i][inp.dataset.k]=inp.value;else delete list[i][inp.dataset.k];
+      if(list[i].inicio&&list[i].fim&&list[i].fim<list[i].inicio){toast('O fim do bimestre é antes do início');return}bimSet(list);toast(`${i+1}º bimestre salvo`)}));
+    const ba=q('biAuto');if(ba)ba.onclick=()=>{const c2=anoCfg(y),dias=[];for(let d=c2.inicio;d<=c2.fim;d=shift(d,1))if(letivo(d))dias.push(d);if(dias.length<4){toast('Defina o início e o fim das aulas primeiro');return}
+      const t=dias.length,list=[0,1,2,3].map(i=>{const a=Math.round(i*t/4),b=Math.round((i+1)*t/4)-1;return{inicio:dias[a],fim:dias[b]}});bimSet(list);toast('Ano letivo dividido em 4 bimestres')};
     q('vAdd').onclick=()=>{const nome=q('vnm').value.trim()||'Férias',a=q('v1').value,b=q('v2').value;if(!a||!b){q('verr').textContent='Preencha as datas de início e fim.';return}if(b<a){q('verr').textContent='A data final é antes da inicial.';return}S.config.feriados.push({id:uid(),nome:nome.slice(0,60),data:a,ate:b,tipo:'ferias'});toast('Período adicionado');ferAno=+a.slice(0,4);again()};
     q('fAdd').onclick=()=>{const nome=q('fnm').value.trim(),a=q('fd1').value,b=q('fd2').value;if(!nome||!a){q('ferr').textContent='Preencha o nome e a data.';return}if(b&&b<a){q('ferr').textContent='A data final é antes da inicial.';return}S.config.feriados.push({id:uid(),nome:nome.slice(0,60),data:a,...(b&&b!==a?{ate:b}:{}),...(q('fan').checked?{anual:true}:{})});toast('Feriado adicionado');ferAno=+a.slice(0,4);again()};
   }
