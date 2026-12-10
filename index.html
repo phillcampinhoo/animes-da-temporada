@@ -623,7 +623,7 @@ const cfgDe=c=>({feriados:(c&&c.feriados)||[],nacOff:(c&&c.nacOff)||[],anos:(c&&
 const isAdminUser=()=>!!(user&&user.email&&CFG&&String(CFG.adminEmail||'').trim().toLowerCase()===user.email.toLowerCase());
 function rodape(){
   const e=$('#foot');if(!e)return;
-  e.textContent=!CLOUD?'Os dados ficam salvos neste aparelho.':!user?'':!navigator.onLine?'Sem internet — as marcações ficam guardadas aqui e são enviadas quando a conexão voltar.':pendentes?'Salvando no banco de dados…':'Sincronizado com o banco de dados'+(user.isAnonymous?'':' · '+user.email);
+  e.textContent=!CLOUD?'Os dados ficam salvos neste aparelho.':!user?'':!navigator.onLine?'Sem internet — as marcações ficam guardadas aqui e são enviadas quando a conexão voltar.':pendentes?'Salvando no banco de dados…':'Sincronizado com o banco de dados';
 }
 async function startCloud(){
   if(!CFG||!CFG.firebase||!CFG.firebase.apiKey)return;
