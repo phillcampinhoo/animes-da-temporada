@@ -798,7 +798,7 @@ function delSala(id,n){
   });
 }
 function addAlunos(){
-  modal(`<h3>Adicionar alunos</h3><p>Um nome por linha — dá para colar a lista inteira.</p><label for="fa">Nomes</label><textarea id="fa" name="nomes" required placeholder="Ana Beatriz Souza&#10;Bruno Lima&#10;Carla Mendes"></textarea>
+  modal(`<h3>Adicionar alunos</h3><p>Um nome por linha — dá para colar a lista inteira.</p><label for="fa">Nomes</label><textarea id="fa" name="nomes" required placeholder="Fulano de Tal&#10;Ciclano da Silva&#10;Beltrano Souza"></textarea>
   <label for="fm">Matrícula (quando for um aluno só)</label><input id="fm" name="mat" maxlength="30">
   <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Adicionar</button></div>`,fd=>{
     const ns=String(fd.get('nomes')).split('\n').map(s=>s.trim()).filter(Boolean),mat=ns.length===1?String(fd.get('mat')).trim():'';
