@@ -563,45 +563,84 @@ async function gerarPDF(btn){
   try{await loadJsPDF()}catch(e){toast('Sem internet para carregar o gerador de PDF');fim();return}
   try{
     const D=relData(),{jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    const W=297,H=210,M=12,[BAND,BINK]=PDFC[TN[turno]||'m'];
-    const fill=h=>doc.setFillColor(...hx(h)),txt=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...hx(o.c||INK));doc.text(String(t),x,y,o.a?{align:o.a}:{})};
-    const fit=(t,w,s)=>{doc.setFontSize(s);let x=String(t);while(x.length>1&&doc.getTextWidth(x)>w)x=x.slice(0,-2)+'…';return x};
-    let page=1;
-    const header=sub=>{fill(BAND);doc.rect(0,0,W,24,'F');txt('Relatório de alunos faltosos',M,11,{b:1,s:17,c:BINK});txt(sub,M,18.5,{s:10,c:BINK});txt('Toda a escola',W-M,11,{b:1,s:11,c:BINK,a:'right'});txt('Gerado em '+dm(today()),W-M,18.5,{s:9,c:BINK,a:'right'});txt('Chamada Escolar · página '+page,W-M,H-6,{s:7.5,c:MUTE,a:'right'})};
-    const box=(x,y,w,h,t,sub)=>{fill(PANEL);doc.roundedRect(x,y,w,h,3,3,'F');txt(t,x+5,y+8,{b:1,s:11});if(sub)txt(sub,x+5,y+13,{s:7.5,c:MUTE})};
-    header(D.P.label+(D.P.sub?' ('+D.P.sub+')':'')+' · só dias letivos');
-    const kp=[['Alunos faltosos',D.falt.length,CF],['Faltas no período',D.tot,CF],['Abaixo de 75%',D.low,D.low?CF:INK],['Com alerta de faltas',D.comAl,D.comAl?CF:INK],['Com padrão de falta',D.comPad,CT]];
-    const kw=(W-2*M-4*4)/5;
-    kp.forEach(([l,v,c],i)=>{const x=M+i*(kw+4);fill(PANEL);doc.roundedRect(x,30,kw,24,3,3,'F');fill(c);doc.roundedRect(x,30,2.2,24,1,1,'F');txt(l,x+6,37,{s:8,c:MUTE,b:1});txt(v,x+6,49,{s:20,b:1,c})});
+    const W=297,H=210,M=14,BLUE='#007aff',LINE='#e5e5ea',SOFT='#f5f5f7',ORG='#ff9500';
+    const fill=h=>doc.setFillColor(...hx(h)),stroke=h=>doc.setDrawColor(...hx(h));
+    const txt=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...hx(o.c||INK));doc.text(String(t),x,y,o.a?{align:o.a}:{})};
+    const fit=(t,w,s,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(s);let x=String(t);while(x.length>1&&doc.getTextWidth(x)>w)x=x.slice(0,-2)+'…';return x};
+    const card=(x,y,w,h,bg)=>{fill(bg||'#ffffff');stroke(LINE);doc.setLineWidth(.25);doc.roundedRect(x,y,w,h,3,3,bg?'F':'FD')};
+    const pill=(t,x,y,bg,fg,s)=>{doc.setFont('helvetica','bold');doc.setFontSize(s||8);const w=doc.getTextWidth(t)+5;fill(bg);doc.roundedRect(x,y-3.4,w,4.8,2.4,2.4,'F');txt(t,x+2.5,y,{s:s||8,b:1,c:fg});return w};
+    const tint=(h,a)=>{const c=hx(h);return '#'+c.map(v=>Math.round(255-(255-v)*a).toString(16).padStart(2,'0')).join('')};
+    const periodo=D.P.label+(D.P.sub?' · '+D.P.sub:'');
+    const icone=(x,y,s)=>{fill(BLUE);doc.roundedRect(x,y,s,s,s*.24,s*.24,'F');doc.setDrawColor(255,255,255);doc.setLineWidth(s*.09);doc.lines([[s*.17,s*.17],[s*.33,-s*.36]],x+s*.27,y+s*.52,[1,1],'S',false)};
+    const cabecalho=(titulo,cont)=>{
+      icone(M,cont?10:12,cont?7:9);
+      txt(titulo,M+(cont?10:12),cont?15.5:18.6,{b:1,s:cont?13:20});
+      txt(periodo+' · só dias letivos',M+(cont?10:12),cont?20:25,{s:cont?8.5:10,c:MUTE});
+      txt('Toda a escola',W-M,cont?15.5:17,{b:1,s:10,a:'right'});
+      txt('Gerado em '+dm(today()),W-M,cont?20:22.5,{s:8.5,c:MUTE,a:'right'});
+      stroke(LINE);doc.setLineWidth(.3);doc.line(M,cont?24:30,W-M,cont?24:30);
+    };
+    // ---------- página 1: painel ----------
+    cabecalho('Relatório de alunos faltosos');
+    const kp=[['Alunos faltosos',D.falt.length,CF],['Faltas no período',D.tot,CF],['Abaixo de 75%',D.low,D.low?CF:CP],['Com alerta de faltas',D.comAl,D.comAl?ORG:CP],['Com padrão de falta',D.comPad,CT]];
+    const kw=(W-2*M-4*5)/5;
+    kp.forEach(([l,v,c],i)=>{const x=M+i*(kw+5);card(x,35,kw,23);fill(c);doc.circle(x+6,41.5,1.4,'F');txt(l,x+9.5,42.6,{s:8.5,c:MUTE,b:1});txt(v,x+6,53.5,{s:22,b:1,c})});
+    // faltas por semana
+    const cw1=168,cx2=M+cw1+6,cw2=W-M-cx2;
+    card(M,64,cw1,58);txt('Faltas por semana',M+6,72,{b:1,s:11.5});txt('Total de faltas de todos os alunos em cada semana do período',M+6,77,{s:7.5,c:MUTE});
+    const sem=D.ws.map((w,j)=>({w,v:D.falt.reduce((n,r)=>n+(r.sem[j]||0),0)})),mxs=Math.max(1,...sem.map(s=>s.v));
+    if(!sem.length||!D.tot)txt('Nenhuma falta no período',M+cw1/2,96,{c:MUTE,a:'center',s:9.5});
+    else{const ax=M+8,aw=cw1-16,base=114,hh=28,n=sem.length,gap=Math.min(5,aw/n*.35),bw=(aw-gap*(n-1))/n;
+      stroke(LINE);doc.setLineWidth(.2);doc.line(ax,base,ax+aw,base);
+      sem.forEach((s,i)=>{const x=ax+i*(bw+gap),h=s.v/mxs*hh;if(h>0){fill(s.v===mxs?CF:tint(CF,.55));doc.roundedRect(x,base-h,bw,h,Math.min(1.5,bw/3),Math.min(1.5,bw/3),'F')}
+        if(s.v)txt(s.v,x+bw/2,base-h-1.6,{s:7.5,b:1,a:'center',c:s.v===mxs?CF:INK});txt(dd(s.w),x+bw/2,base+4.2,{s:n>12?5.8:7,c:MUTE,a:'center'})});}
+    // faixas de frequência
+    card(cx2,64,cw2,58);txt('Frequência dos faltosos',cx2+6,72,{b:1,s:11.5});txt('No período escolhido',cx2+6,77,{s:7.5,c:MUTE});
+    const fx=[['90% ou mais',D.falt.filter(r=>r.pct>=90).length,CP],['75% a 89%',D.falt.filter(r=>r.pct>=75&&r.pct<90).length,ORG],['Abaixo de 75%',D.falt.filter(r=>r.pct<75).length,CF]],tf=Math.max(1,D.falt.length);
+    let sx=cx2+6;const sw=cw2-12;fill(SOFT);doc.roundedRect(sx,83,sw,7,2,2,'F');
+    fx.forEach(([,v,c])=>{const w=v/tf*sw;if(w>0){fill(c);doc.rect(sx,83,w,7,'F');sx+=w}});
+    fx.forEach(([l,v,c],i)=>{const y=99+i*7.5;fill(c);doc.roundedRect(cx2+6,y-3,3.5,3.5,1,1,'F');txt(l,cx2+12,y,{s:9});txt(`${v} aluno${v===1?'':'s'}`,cx2+cw2-6,y,{s:9,b:1,a:'right',c:v?c:MUTE})});
     // ranking
-    const lw=168,rw=W-2*M-lw-6;
-    box(M,60,lw,138,'Alunos que mais faltaram','Barra = faltas no período · vermelho = frequência abaixo de 75%');
-    const top=[...D.falt].sort((a,b)=>b.F-a.F||a.pct-b.pct||byName(a.a,b.a)).slice(0,15),mxf=Math.max(1,...top.map(r=>r.F));
-    if(!top.length)txt('Nenhuma falta neste período.',M+lw/2,130,{c:MUTE,a:'center',s:10});
-    top.forEach((r,i)=>{const y=78+i*7.9;txt(i+1,M+8,y+3,{s:8,c:MUTE,a:'right'});txt(fit(nomeN(r.a.nome),54,8.5),M+11,y+3,{s:8.5,b:1});txt(fit(nomeSala(r.salaId),24,7.5),M+67,y+3,{s:7.5,c:MUTE});
-      const bx=M+93,bw=lw-93-26;fill(TRACK);doc.roundedRect(bx,y,bw,4.2,1,1,'F');fill(r.pct<75?CF:'#ff9500');doc.roundedRect(bx,y,Math.max(2,r.F/mxf*bw),4.2,1,1,'F');
-      txt(r.F,M+lw-17,y+3.3,{s:8.5,b:1,c:CF,a:'right'});txt(r.pct+'%',M+lw-5,y+3.3,{s:8,c:r.pct<75?CF:MUTE,a:'right',b:r.pct<75})});
+    card(M,128,cw1,70);txt('Alunos que mais faltaram',M+6,136,{b:1,s:11.5});txt('Ranking por número de faltas no período',M+6,141,{s:7.5,c:MUTE});
+    const top=[...D.falt].sort((a,b)=>b.F-a.F||a.pct-b.pct||byName(a.a,b.a)).slice(0,8),mxf=Math.max(1,...top.map(r=>r.F)),rh=Math.min(6.8,50/Math.max(1,top.length));
+    if(!top.length)txt('Nenhuma falta no período',M+cw1/2,168,{c:MUTE,a:'center',s:9.5});
+    top.forEach((r,i)=>{const y=148+i*rh;txt(i+1,M+9,y+2.9,{s:8,c:MUTE,a:'right'});txt(fit(nomeN(r.a.nome),52,8.8,1),M+12,y+2.9,{s:8.8,b:1});txt(fit(nomeSala(r.salaId),22,7.5),M+66,y+2.9,{s:7.5,c:MUTE});
+      const bx=M+90,bwid=cw1-90-34;fill(SOFT);doc.roundedRect(bx,y,bwid,4,2,2,'F');fill(r.pct<75?CF:ORG);doc.roundedRect(bx,y,Math.max(4,r.F/mxf*bwid),4,2,2,'F');
+      txt(`${r.F}`,bx+bwid+5,y+3.1,{s:9,b:1,c:CF});pill(r.pct+'%',M+cw1-20,y+3.1,r.pct<75?tint(CF,.15):r.pct<90?tint(ORG,.15):tint(CP,.15),r.pct<75?CF:r.pct<90?'#c46a00':'#1f8a3c',7.5)});
     // atenção
-    const rx=M+lw+6;box(rx,60,rw,138,'Precisa de atenção','Alertas de 3 faltas e padrões encontrados');
-    const at=D.falt.filter(r=>r.al.length||r.pad.length);let ay=78;
-    if(!at.length)txt('Nenhum alerta ou padrão neste período.',rx+rw/2,130,{c:MUTE,a:'center',s:9.5});
-    for(const r of at){const items=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])];if(ay+5+items.length*4.5>192){txt(`+ ${at.length-at.indexOf(r)} aluno(s) — veja as próximas páginas`,rx+5,ay+2,{s:8,c:MUTE});break}
-      txt(fit(nomeN(r.a.nome)+' · '+nomeSala(r.salaId),rw-10,9),rx+5,ay,{s:9,b:1});ay+=4.6;items.forEach(([t,c])=>{fill(c);doc.circle(rx+6.5,ay-1.1,1,'F');txt(fit(t,rw-16,8),rx+9,ay,{s:8,c});ay+=4.4});ay+=2.6}
-    // detalhes
-    doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label);
+    card(cx2,128,cw2,70);txt('Precisa de atenção',cx2+6,136,{b:1,s:11.5});txt('Alertas de faltas e padrões encontrados',cx2+6,141,{s:7.5,c:MUTE});
+    const at=D.falt.filter(r=>r.al.length||r.pad.length);let ay=149;
+    if(!at.length)txt('Nenhum alerta neste período',cx2+cw2/2,168,{c:MUTE,a:'center',s:9.5});
+    for(let k=0;k<at.length;k++){const r=at[k],tags=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT])];
+      if(ay+5+Math.ceil(tags.length/2)*6>194){txt(`+ ${at.length-k} aluno(s) na ficha a seguir`,cx2+6,ay+1,{s:8,c:MUTE});break}
+      txt(fit(nomeN(r.a.nome),cw2-40,9,1),cx2+6,ay,{s:9,b:1});txt(fit(nomeSala(r.salaId),30,7.5),cx2+cw2-6,ay,{s:7.5,c:MUTE,a:'right'});ay+=5;
+      let px=cx2+6;tags.forEach(([t,c])=>{const tt=fit(t,cw2-16,7.5,1);doc.setFont('helvetica','bold');doc.setFontSize(7.5);const w=doc.getTextWidth(tt)+5;if(px+w>cx2+cw2-6){px=cx2+6;ay+=6}pill(tt,px,ay,tint(c,.13),c,7.5);px+=w+2});ay+=8}
+    // ---------- páginas seguintes: ficha ----------
+    doc.addPage();cabecalho('Ficha dos alunos faltosos',true);
     let y=34;
-    const cols=[[M,'Nº',10],[M+10,'Aluno',60],[M+72,'Sala',32],[M+106,'Faltas',14],[M+122,'Freq.',14],[M+138,'Dias das faltas',58],[M+198,'Observações',W-M-(M+198)]];
-    const head=()=>{fill(PANEL);doc.rect(M,y-4.5,W-2*M,7,'F');cols.forEach(([x,l])=>txt(l,x+1,y,{s:8,b:1,c:MUTE}));y+=7};
-    if(!D.falt.length)txt('Nenhuma falta neste período.',M,y,{s:10,c:MUTE});else head();
+    const cols=[[M,'Nº'],[M+9,'Aluno'],[M+74,'Sala'],[M+104,'Faltas'],[M+120,'Freq.'],[M+138,'Dias das faltas'],[M+196,'Observações']];
+    const head=()=>{fill(SOFT);doc.roundedRect(M,y-5,W-2*M,8,2,2,'F');cols.forEach(([x,l])=>txt(l,x+2,y,{s:8,b:1,c:MUTE}));y+=8};
+    if(!D.falt.length){txt('Nenhuma falta neste período.',M,y,{s:10,c:MUTE})}else head();
     D.falt.forEach((r,i)=>{
       doc.setFont('helvetica','normal');doc.setFontSize(8.5);
-      const dl=doc.splitTextToSize(r.dias.map(dd).join(', '),cols[5][2]-3),ob=doc.splitTextToSize(obsAluno(r).join(' · ')||'—',cols[6][2]-2),h=Math.max(7,Math.max(dl.length,ob.length)*3.9+3);
-      if(y+h>H-14){doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label+' (continuação)');y=34;head()}
-      if(r.pct<75){fill('#fdeeee');doc.rect(M,y-4.3,W-2*M,h,'F')}
-      txt(i+1,M+1,y,{s:9,c:MUTE});txt(fit(nomeN(r.a.nome),58,9),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),30,8.5),M+73,y,{s:8.5,c:MUTE});txt(r.F,M+107,y,{s:9.5,b:1,c:CF});txt(r.pct+'%',M+123,y,{s:9,b:1,c:r.pct<75?CF:INK});
-      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(MUTE));doc.text(dl,M+139,y);doc.setTextColor(...hx(r.al.length?CF:INK));doc.text(ob,M+199,y);
-      doc.setDrawColor(...hx(TRACK));doc.line(M,y+h-4.3,W-M,y+h-4.3);y+=h});
-    if(D.fer.length){y+=6;if(y>H-30){doc.addPage();page++;header('Ficha dos alunos faltosos — '+D.P.label);y=34}txt('Feriados no período (não contam)',M,y,{b:1,s:11});y+=6;D.fer.forEach(h=>{txt(`${dd(h.data)}${h.ate?' a '+dd(h.ate):''}  ${h.nome}`,M,y,{s:9});y+=5})}
+      const dl=doc.splitTextToSize(r.dias.map(dd).join(', '),55);
+      const ob=[...r.al.map(x=>[alertaLongo(x),CF]),...r.pad.map(p=>[p.txt,CT]),...(r.A?[[`${r.A} falta${r.A>1?'s':''} justificada${r.A>1?'s':''}`,CA]]:[])].flatMap(([t,c])=>doc.splitTextToSize(t,W-M-(M+196)-6).map((l,k)=>[l,c,k===0]));
+      const h=Math.max(8,Math.max(dl.length,ob.length,1)*4.1+3.8);
+      if(y+h>H-16){doc.addPage();cabecalho('Ficha dos alunos faltosos',true);y=34;head()}
+      if(i%2){fill('#fafafc');doc.rect(M,y-4.6,W-2*M,h,'F')}
+      if(r.pct<75){fill(CF);doc.rect(M,y-4.6,1,h,'F')}
+      txt(i+1,M+2,y,{s:8.5,c:MUTE});txt(fit(nomeN(r.a.nome),62,9,1),M+11,y,{s:9,b:1});txt(fit(nomeSala(r.salaId),28,8.5),M+76,y,{s:8.5,c:MUTE});
+      txt(r.F,M+106,y,{s:10,b:1,c:CF});pill(r.pct+'%',M+121,y,r.pct<75?tint(CF,.15):r.pct<90?tint(ORG,.15):tint(CP,.15),r.pct<75?CF:r.pct<90?'#c46a00':'#1f8a3c',7.8);
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...hx(INK));doc.text(dl,M+140,y);
+      if(!ob.length)txt('—',M+198,y,{s:8.5,c:MUTE});
+      ob.forEach(([l,c,first],k)=>{if(first){fill(c);doc.circle(M+199,y+k*4.1-1.1,.9,'F')}txt(l,M+202,y+k*4.1,{s:8.2,c})});
+      y+=h});
+    if(D.fer.length){y+=6;if(y+8+D.fer.length*5>H-16){doc.addPage();cabecalho('Ficha dos alunos faltosos',true);y=36}
+      txt('Feriados no período (não contam)',M,y,{b:1,s:10.5});y+=6;
+      let fx2=M;D.fer.forEach(h=>{const t=`${dd(h.data)}${h.ate?' a '+dd(h.ate):''} · ${h.nome}`;doc.setFont('helvetica','bold');doc.setFontSize(8);const w=doc.getTextWidth(t)+5;if(fx2+w>W-M){fx2=M;y+=6.5}pill(t,fx2,y,SOFT,MUTE,8);fx2+=w+2.5})}
+    // rodapé em todas as páginas
+    const tp=doc.getNumberOfPages();
+    for(let p=1;p<=tp;p++){doc.setPage(p);stroke(LINE);doc.setLineWidth(.2);doc.line(M,H-11,W-M,H-11);txt('Chamada Escolar',M,H-6.5,{s:7.5,c:MUTE,b:1});txt(`Página ${p} de ${tp}`,W-M,H-6.5,{s:7.5,c:MUTE,a:'right'})}
     const nome=`alunos-faltosos-${D.P.arq}.pdf`;
     const ns=await downloadsNs();
     if(ns){try{await ns.save({filename:nome,data:doc.output('blob')});toast('PDF salvo')}catch(e){if(!e||e.code!=='declined')toast('Não foi possível salvar o PDF aqui')}}
