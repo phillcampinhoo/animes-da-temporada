@@ -30,3 +30,11 @@ Substitua só o `index.html`. O `config.js` continua o mesmo.
 O app pede um código uma vez por aparelho. Sem ele, ninguém lê nem altera nada (as regras do Firestore conferem o código).
 O código fica guardado nas regras em forma embaralhada (`codigoOk`). Para trocar o código, peça ao Claude para gerar a nova regra
 e mover os dados.
+
+## PEI (Plano Educacional Individualizado)
+Fica em **https://animeseason.com.br/pei/** (pasta `pei/`). Usa o mesmo Firebase, em coleções separadas (`pei`, `pei_alunos`, `pei_prof`).
+- **Administrador** (o mesmo e-mail da chamada): botão **Professores** inclui os e-mails que podem entrar e define a coordenadora padrão.
+- **Professor:** abre o site, toca em **Primeiro acesso? Criar minha senha**, confirma o e-mail pelo link que chega e entra.
+- **Folha 1** (dados do aluno, ano letivo e coordenadora) é compartilhada. Cada professor faz a **sua folha** em cada bimestre
+  (adaptações, planejamento, habilidade adquirida), com o nome dele em "Docente"; a coordenadora vem da Folha 1.
+- As regras do PEI estão no final de `firestore.rules` (cole o arquivo inteiro no Firebase).

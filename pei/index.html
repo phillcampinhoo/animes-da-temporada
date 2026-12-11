@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PEI – Plano Educacional Individualizado</title>
+<style>
+  :root { --ink:#111; --line:#222; --accent:#1f5fae; --bg:#e9e7e2; --muted:#6b675f; --soft:#f6f5f2; }
+  * { box-sizing:border-box; min-width:0; }
+  html,body { margin:0; padding:0; }
+  body { background:var(--bg); font-family: Arial, Helvetica, sans-serif; color:var(--ink); font-size:15px; }
+  button { font:inherit; cursor:pointer; }
+  [hidden] { display:none !important; }
+
+  /* ---------- telas de login ---------- */
+  .auth { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .auth .card { background:#fff; border-radius:14px; padding:26px 26px 22px; width:100%; max-width:380px; box-shadow:0 6px 30px rgba(0,0,0,.12); }
+  .auth h1 { font-size:20px; margin:0 0 4px; }
+  .auth p { color:var(--muted); margin:0 0 16px; line-height:1.45; font-size:14px; }
+  .auth label { display:block; font-size:13px; color:#444; margin:10px 0 4px; }
+  .auth input { width:100%; font:inherit; font-size:16px; padding:10px 12px; border:1px solid #c9c5bc; border-radius:8px; }
+  .auth .row2 { display:flex; justify-content:space-between; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .link { background:none; border:none; color:var(--accent); padding:4px 0; font-size:14px; text-decoration:underline; }
+  .btn { font-size:14px; padding:9px 14px; border-radius:8px; border:1px solid #c9c5bc; background:#fafaf8; color:#222; }
+  .btn:hover { background:#f0eee9; }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn.primary:hover { background:#174c8c; }
+  .btn.danger { color:#b3261e; border-color:#e3b3ae; background:#fff; }
+  .btn.full { width:100%; margin-top:16px; padding:11px; font-size:15px; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .err { color:#b3261e; font-size:13px; min-height:18px; margin-top:8px; }
+  .ok { color:#1d7a3a; }
+
+  /* ---------- barra superior ---------- */
+  .top { position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid #d6d3cc;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:9px 14px; }
+  .top h1 { font-size:16px; margin:0 8px 0 0; }
+  .top .sp { flex:1; }
+  .top select, .top input[type=search] { font:inherit; font-size:14px; padding:7px 9px; border:1px solid #c9c5bc; border-radius:8px; background:#fff; }
+  .top input[type=search] { width:200px; }
+  .who { font-size:12px; color:var(--muted); }
+  .status { font-size:12px; color:var(--muted); }
+  .status.bad { color:#b3261e; }
+
+  /* ---------- lista de alunos ---------- */
+  .wrap { max-width:960px; margin:0 auto; padding:18px 14px 60px; }
+  .empty { text-align:center; color:var(--muted); padding:50px 10px; line-height:1.6; }
+  .alist { display:flex; flex-direction:column; gap:8px; }
+  .aitem { background:#fff; border:1px solid #dcd8d0; border-radius:10px; padding:12px 14px; display:flex; align-items:center; gap:12px;
+    flex-wrap:wrap; cursor:pointer; text-align:left; width:100%; }
+  .aitem:hover { border-color:#b9b4a9; }
+  .aitem .nm { font-weight:700; font-size:15px; flex:1; min-width:160px; }
+  .aitem .tm { color:var(--muted); font-size:13px; }
+  .chips { display:flex; gap:5px; }
+  .chip { font-size:12px; padding:3px 8px; border-radius:20px; background:#efede8; color:#8a857b; white-space:nowrap; }
+  .chip.on { background:#dfeafa; color:#1f5fae; font-weight:700; }
+
+  /* ---------- tela do aluno ---------- */
+  .tabs { display:flex; gap:4px; flex-wrap:wrap; padding:10px 14px 0; max-width:960px; margin:0 auto; }
+  .tab { border:1px solid #cfcbc2; background:#f4f2ee; padding:8px 14px; border-radius:9px 9px 0 0; font-size:14px; color:#444; }
+  .tab.on { background:#fff; border-bottom-color:#fff; color:#111; font-weight:700; }
+  .panel { max-width:960px; margin:0 auto; background:#fff; border:1px solid #cfcbc2; border-radius:0 10px 10px 10px; padding:14px; }
+  .regs { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .reg { border:1px solid #cfcbc2; background:#fafaf8; border-radius:9px; padding:8px 12px; text-align:left; font-size:14px; }
+  .reg small { display:block; color:var(--muted); font-size:12px; }
+  .reg.on { border-color:var(--accent); background:#eef4fd; }
+  .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+  .note { font-size:13px; color:var(--muted); line-height:1.5; }
+
+  /* ---------- folhas A4 ---------- */
+  .sheets { padding:20px 10px 60px; display:flex; flex-direction:column; align-items:center; gap:22px; }
+  .page { width:210mm; height:297mm; background:#fff; box-shadow:0 2px 14px rgba(0,0,0,.15);
+    padding:8mm 7mm 7mm; position:relative; overflow:hidden; flex:none; }
+  .frame { border:1px solid var(--line); height:100%; padding:2.5mm 3mm 3mm; display:flex; flex-direction:column; }
+  .header img { width:100%; display:block; }
+  .title { text-align:center; font-weight:700; font-size:12.5pt; margin:2.5mm 0 4mm; }
+  .title input { font:inherit; width:15mm; border:none; border-bottom:1px dotted #999; text-align:center; padding:0; background:transparent; color:inherit; }
+  .row { display:flex; align-items:center; gap:2.5mm; margin-bottom:3mm; font-size:11pt; }
+  .row .lbl { white-space:nowrap; }
+  .box-in { border:1px solid var(--line); height:8.5mm; padding:0 2mm; font:inherit; font-size:11pt; outline:none; background:transparent; color:var(--ink); border-radius:0; }
+  .grow { flex:1; } .w30 { width:30mm; } .w28 { width:28mm; }
+  .sexo { border:1px solid var(--line); height:8.5mm; display:flex; align-items:center; gap:2mm; padding:0 3mm; }
+  .chk { display:inline-flex; align-items:center; gap:1.2mm; user-select:none; }
+  .ed .chk { cursor:pointer; }
+  .chk .sq { width:5.5mm; height:3.6mm; border:1px solid var(--line); border-radius:1.2mm; display:inline-flex; align-items:center; justify-content:center; font-size:8pt; font-weight:700; line-height:1; }
+  .lineq { display:flex; align-items:baseline; gap:2mm; font-size:11pt; margin:1mm 0 3.2mm; }
+  .line-in { flex:1; border:none; font:inherit; font-size:11pt; padding:1mm 1mm; outline:none; background:transparent; color:var(--ink); }
+  .sec { border:1px solid var(--line); margin-bottom:4.5mm; display:flex; flex-direction:column; overflow:hidden; }
+  .sec h2 { font-size:10.5pt; font-weight:700; margin:0; padding:1.4mm 2.5mm 0; text-transform:uppercase; line-height:1.25; }
+  .area { flex:1; padding:1.5mm 2.5mm 2mm; font-size:11pt; line-height:1.35; outline:none; white-space:pre-wrap; word-wrap:break-word; overflow:hidden; }
+  .ed .area[contenteditable=true]:empty::before { content:attr(data-ph); color:#a9a59c; }
+  .area.over { box-shadow: inset 0 0 0 2px #d9534f; }
+  .date-row { font-size:11pt; margin:1.5mm 0 3mm; display:flex; align-items:baseline; gap:1.5mm; }
+  .date-row input { border:none; border-bottom:1px solid var(--line); font:inherit; font-size:11pt; text-align:center; outline:none; background:transparent; padding:0 1mm; color:var(--ink); border-radius:0; }
+  .sigs { border:1px solid var(--line); display:flex; height:27mm; }
+  .sig { flex:1; display:flex; flex-direction:column; align-items:center; padding-top:8mm; }
+  .sig + .sig { border-left:1px solid var(--line); }
+  .sig .ln { width:72%; border-top:1.3px solid var(--line); }
+  .sig-name { width:80%; border:none; text-align:center; font:inherit; font-size:11pt; font-weight:700; padding:1.2mm 0 .6mm; outline:none; background:transparent; color:var(--ink); }
+  .sig .role { font-size:11pt; }
+  .ed [data-k]:not([readonly]):focus, .ed .area[contenteditable=true]:focus { background:#f2f7ff; }
+  .page.ro [data-k] { pointer-events:none; }
+  .page .lock { position:absolute; top:2mm; right:8mm; font-size:9pt; color:#8a857b; background:#fff; padding:0 2mm; }
+  ::placeholder { color:#a9a59c; }
+
+  /* ---------- diálogos ---------- */
+  .dlg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .dlg .card { background:#fff; border-radius:14px; padding:20px 22px; width:100%; max-width:440px; box-shadow:0 10px 40px rgba(0,0,0,.25); line-height:1.45; max-height:90vh; overflow:auto; }
+  .dlg h3 { margin:0 0 10px; font-size:17px; }
+  .dlg label { display:block; font-size:13px; color:#444; margin:10px 0 4px; }
+  .dlg input, .dlg select, .dlg textarea { width:100%; font:inherit; font-size:16px; padding:9px 11px; border:1px solid #c9c5bc; border-radius:8px; background:#fff; }
+  .dlg .acts { justify-content:flex-end; margin-top:18px; }
+  .plist { list-style:none; padding:0; margin:8px 0 0; max-height:240px; overflow:auto; border:1px solid #e3e0d9; border-radius:8px; }
+  .plist li { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid #eee; font-size:14px; gap:8px; }
+  .plist li:last-child { border-bottom:none; }
+  .plist button { background:none; border:none; color:#b3261e; font-size:18px; line-height:1; padding:2px 6px; }
+
+  @media (max-width:600px){ .top input[type=search]{ width:100%; order:9; } }
+
+  @media print {
+    @page { size:A4; margin:0; }
+    body { background:#fff; }
+    .top, .tabs, .panel, .dlg, .noprint { display:none !important; }
+    .sheets { padding:0; gap:0; display:block; }
+    .page { box-shadow:none; margin:0; page-break-after:always; break-after:page; zoom:1 !important; }
+    .page:last-child { page-break-after:auto; break-after:auto; }
+    .area:empty::before { content:"" !important; }
+    ::placeholder { color:transparent; }
+    .area.over { box-shadow:none; }
+    .page .lock { display:none; }
+    [data-k]:focus { background:transparent !important; }
+  }
+</style>
+<script src="../config.js"></script>
+</head>
+<body>
+
+<!-- ======= LOGIN ======= -->
+<div class="auth" id="vLogin" hidden>
+  <div class="card">
+    <h1>PEI – EMEF "Dr. Sidney Scaff"</h1>
+    <p id="lMsg">Entre com o seu e-mail e senha de professor.</p>
+    <form id="fLogin">
+      <label for="lMail">E-mail</label>
+      <input id="lMail" type="email" autocomplete="username" required>
+      <label for="lPass">Senha</label>
+      <input id="lPass" type="password" autocomplete="current-password" required minlength="6">
+      <div id="lConfWrap" hidden>
+        <label for="lPass2">Repita a senha</label>
+        <input id="lPass2" type="password" autocomplete="new-password" minlength="6">
+      </div>
+      <button class="btn primary full" id="lBtn" type="submit">Entrar</button>
+      <div class="err" id="lErr"></div>
+    </form>
+    <div class="row2">
+      <button class="link" id="lToggle" type="button">Primeiro acesso? Criar minha senha</button>
+      <button class="link" id="lForgot" type="button">Esqueci a senha</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= CONFIRMAR E-MAIL / BLOQUEADO ======= -->
+<div class="auth" id="vGate" hidden>
+  <div class="card">
+    <h1 id="gTitle"></h1>
+    <p id="gText"></p>
+    <div class="acts" id="gActs"></div>
+    <div class="err" id="gErr"></div>
+  </div>
+</div>
+
+<!-- ======= APP ======= -->
+<div id="vApp" hidden>
+  <div class="top">
+    <button class="btn" id="bBack" hidden>← Alunos</button>
+    <h1 id="tTitle">PEI</h1>
+    <select id="selAno" title="Ano letivo"></select>
+    <input type="search" id="q" placeholder="Buscar aluno">
+    <button class="btn primary" id="bNovo">+ Novo aluno</button>
+    <span class="sp"></span>
+    <span class="status" id="status"></span>
+    <button class="btn" id="bAdmin" hidden>Professores</button>
+    <span class="who" id="who"></span>
+    <button class="btn" id="bSair">Sair</button>
+  </div>
+
+  <div id="vList" class="wrap"></div>
+
+  <div id="vAluno" hidden>
+    <div class="tabs" id="tabs"></div>
+    <div class="panel" id="panel"></div>
+    <div class="sheets ed" id="sheets"></div>
+  </div>
+</div>
+
+<div id="dlgRoot"></div>
+
+<script type="module">
+{
+const CFG = window.CHAMADA_CONFIG || {};
+const ADMIN = (CFG.adminEmail || '').toLowerCase();
+const FBV = '10.12.2';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const FUNCOES = ['Professor(a) da sala','Professor(a) do AEE / Educação Especial','Educação Física','Arte','Inglês','Outro'];
+const ANO_ATUAL = new Date().getFullYear();
+
+let FB, auth, db, me = null, isAdmin = false, perfil = {};
+const S = { ano: ANO_ATUAL, alunos: [], aid: null, aluno: null, regs: {}, tab: 'f1', rid: null, reg: null };
+let unsubList = null, unsubAluno = null, unsubRegs = null, unsubReg = null;
+
+/* =================== conexão =================== */
+async function boot(){
+  try {
+    const m = await Promise.all(['app','auth','firestore'].map(x => import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${x}.js`)));
+    FB = Object.assign({}, ...m);
+  } catch(e){ return gate('Sem conexão', 'Não consegui carregar o sistema. Verifique a internet e recarregue a página.', [['Recarregar', () => location.reload(), 'primary']]); }
+  if (!CFG.firebase) return gate('Configuração ausente', 'O arquivo config.js não foi encontrado.', []);
+  const app = FB.initializeApp(CFG.firebase, 'pei');   // instância separada da chamada
+  auth = FB.getAuth(app); auth.languageCode = 'pt';
+  db = FB.getFirestore(app);
+  FB.onAuthStateChanged(auth, onUser);
+}
+
+async function onUser(u){
+  stopAll();
+  me = u && !u.isAnonymous ? u : null;
+  if (!me) return showLogin();
+  isAdmin = (me.email || '').toLowerCase() === ADMIN;
+  if (!isAdmin && !me.emailVerified) return showVerify();
+  try {
+    const c = await FB.getDoc(FB.doc(db, 'pei', 'config'));
+    if (!c.exists() && isAdmin) await FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: [], coordenadora: '' });
+  } catch(e){
+    if (code(e).includes('permission')) return showBlocked();
+    return gate('Sem conexão', 'Não consegui falar com o banco de dados. Verifique a internet.', [['Tentar de novo', () => onUser(auth.currentUser), 'primary'], ['Sair', () => FB.signOut(auth)]]);
+  }
+  try { const p = await FB.getDoc(FB.doc(db, 'pei_prof', me.uid)); perfil = p.exists() ? p.data() : {}; } catch(e){ perfil = {}; }
+  showApp();
+}
+const code = e => (e && e.code) || '';
+
+/* =================== login =================== */
+let modoCriar = false;
+function show(id){ ['vLogin','vGate','vApp'].forEach(v => $('#'+v).hidden = v !== id); }
+function showLogin(){
+  show('vLogin'); $('#lErr').textContent = '';
+}
+function setModo(c){
+  modoCriar = c;
+  $('#lConfWrap').hidden = !c; $('#lPass2').required = c;
+  $('#lBtn').textContent = c ? 'Criar senha' : 'Entrar';
+  $('#lPass').autocomplete = c ? 'new-password' : 'current-password';
+  $('#lMsg').textContent = c ? 'Use o e-mail que a escola cadastrou para você e escolha uma senha (mínimo 6 letras ou números).' : 'Entre com o seu e-mail e senha de professor.';
+  $('#lToggle').textContent = c ? 'Já tenho senha' : 'Primeiro acesso? Criar minha senha';
+  $('#lErr').textContent = '';
+}
+$('#lToggle').addEventListener('click', () => setModo(!modoCriar));
+$('#fLogin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('#lMail').value.trim(), p = $('#lPass').value;
+  $('#lErr').textContent = ''; $('#lErr').classList.remove('ok');
+  if (modoCriar && p !== $('#lPass2').value) { $('#lErr').textContent = 'As duas senhas não são iguais.'; return; }
+  $('#lBtn').disabled = true;
+  try {
+    if (modoCriar) {
+      const cr = await FB.createUserWithEmailAndPassword(auth, m, p);
+      try { await FB.sendEmailVerification(cr.user); } catch(_){}
+    } else await FB.signInWithEmailAndPassword(auth, m, p);
+    $('#lPass').value = ''; $('#lPass2').value = '';
+  } catch(err){
+    const c = code(err);
+    $('#lErr').textContent =
+      c.includes('email-already') ? 'Esse e-mail já tem senha. Toque em "Já tenho senha" para entrar, ou em "Esqueci a senha".' :
+      c.includes('weak-password') ? 'Senha fraca: use pelo menos 6 caracteres.' :
+      c.includes('invalid-email') ? 'E-mail inválido.' :
+      c.includes('invalid') || c.includes('wrong') || c.includes('not-found') ? 'E-mail ou senha incorretos.' :
+      c.includes('too-many') ? 'Muitas tentativas. Espere alguns minutos.' :
+      c.includes('network') ? 'Sem internet.' :
+      c.includes('operation-not-allowed') ? 'O login por e-mail não está ativado no Firebase.' : 'Não foi possível entrar.';
+  }
+  $('#lBtn').disabled = false;
+});
+$('#lForgot').addEventListener('click', async () => {
+  const m = $('#lMail').value.trim();
+  if (!m) { $('#lErr').textContent = 'Digite seu e-mail acima e toque de novo em "Esqueci a senha".'; return; }
+  try { await FB.sendPasswordResetEmail(auth, m); $('#lErr').classList.add('ok'); $('#lErr').textContent = 'Se esse e-mail tiver cadastro, chegará um link para criar uma nova senha.'; }
+  catch(e){ $('#lErr').textContent = code(e).includes('invalid-email') ? 'E-mail inválido.' : 'Não consegui enviar agora.'; }
+});
+
+function gate(title, text, acts){
+  show('vGate'); $('#gTitle').textContent = title; $('#gText').textContent = text; $('#gErr').textContent = '';
+  const box = $('#gActs'); box.innerHTML = '';
+  acts.forEach(([t, fn, cls]) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.onclick = fn; box.appendChild(b); });
+}
+function showVerify(){
+  gate('Confirme seu e-mail', `Enviamos um link para ${me.email}. Abra o e-mail (veja também o spam), toque no link e depois volte aqui e toque em "Já confirmei".`, [
+    ['Já confirmei', async () => {
+      await me.reload(); await me.getIdToken(true);
+      if (auth.currentUser.emailVerified) onUser(auth.currentUser); else $('#gErr').textContent = 'Ainda não aparece como confirmado. Abra o link do e-mail e tente de novo.';
+    }, 'primary'],
+    ['Reenviar e-mail', async () => { try { await FB.sendEmailVerification(me); $('#gErr').textContent = 'E-mail reenviado.'; } catch(e){ $('#gErr').textContent = 'Espere um pouco antes de pedir outro.'; } }],
+    ['Sair', () => FB.signOut(auth)]
+  ]);
+}
+function showBlocked(){
+  gate('Acesso ainda não liberado', `O e-mail ${me.email} ainda não está na lista de professores do PEI. Peça para o administrador incluir o seu e-mail e depois toque em "Tentar de novo".`, [
+    ['Tentar de novo', () => onUser(auth.currentUser), 'primary'], ['Sair', () => FB.signOut(auth)]
+  ]);
+}
+
+/* =================== app =================== */
+function stopAll(){ [unsubList, unsubAluno, unsubRegs, unsubReg].forEach(f => f && f()); unsubList = unsubAluno = unsubRegs = unsubReg = null; }
+function showApp(){
+  show('vApp');
+  $('#who').textContent = perfil.nome ? perfil.nome : me.email;
+  $('#bAdmin').hidden = !isAdmin;
+  fillAnos(); openList();
+}
+function fillAnos(){
+  const set = new Set([ANO_ATUAL - 1, ANO_ATUAL, ANO_ATUAL + 1, S.ano]);
+  const sel = $('#selAno'); sel.innerHTML = '';
+  [...set].sort().forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = 'Ano letivo ' + a; sel.appendChild(o); });
+  const o = document.createElement('option'); o.value = 'outro'; o.textContent = 'Outro ano…'; sel.appendChild(o);
+  sel.value = S.ano;
+}
+$('#selAno').addEventListener('change', async e => {
+  if (e.target.value === 'outro') {
+    const r = await dialog('Outro ano', `<label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano}">`, 'Abrir');
+    if (r) { const v = parseInt($('#dAno').value, 10); if (v > 2000 && v < 2200) S.ano = v; }
+    r && r.close(); fillAnos();
+  } else S.ano = parseInt(e.target.value, 10);
+  listen();
+});
+$('#q').addEventListener('input', renderList);
+$('#bSair').addEventListener('click', async () => { await flush(); FB.signOut(auth); });
+$('#bBack').addEventListener('click', async () => { await flush(); if (S.aluno && +S.aluno.ano && +S.aluno.ano !== S.ano) { S.ano = +S.aluno.ano; fillAnos(); } openList(); });
+
+let statusT;
+function status(t, bad){ const s = $('#status'); s.textContent = t; s.classList.toggle('bad', !!bad); clearTimeout(statusT); if (!bad && t.endsWith('✓')) statusT = setTimeout(() => s.textContent = '', 2500); }
+
+/* ---------- lista ---------- */
+function openList(){
+  [unsubAluno, unsubRegs, unsubReg].forEach(f => f && f()); unsubAluno = unsubRegs = unsubReg = null;
+  S.aid = null; S.aluno = null;
+  $('#vAluno').hidden = true; $('#vList').hidden = false;
+  $('#bBack').hidden = true; $('#tTitle').textContent = 'PEI';
+  ['#selAno','#q','#bNovo'].forEach(s => $(s).hidden = false);
+  listen();
+}
+function listen(){
+  unsubList && unsubList();
+  $('#vList').innerHTML = '<div class="empty">Carregando…</div>';
+  const qy = FB.query(FB.collection(db, 'pei_alunos'), FB.where('ano', '==', S.ano));
+  unsubList = FB.onSnapshot(qy, snap => {
+    S.alunos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.estudante || '').localeCompare(b.estudante || '', 'pt'));
+    renderList();
+  }, e => { $('#vList').innerHTML = '<div class="empty">Não consegui carregar os alunos (' + esc(code(e) || 'erro') + ').</div>'; });
+}
+function renderList(){
+  if (S.aid) return;
+  const q = $('#q').value.trim().toLowerCase();
+  const list = S.alunos.filter(a => !q || (a.estudante || '').toLowerCase().includes(q) || (a.turma || '').toLowerCase().includes(q));
+  const box = $('#vList');
+  if (!S.alunos.length) { box.innerHTML = `<div class="empty">Nenhum PEI em ${S.ano} ainda.<br>Toque em <b>+ Novo aluno</b> para começar.</div>`; return; }
+  if (!list.length) { box.innerHTML = '<div class="empty">Nenhum aluno encontrado.</div>'; return; }
+  box.innerHTML = '<div class="alist">' + list.map(a => {
+    const cnt = [0,0,0,0,0]; Object.values(a.resumo || {}).forEach(r => { if (r && r.b >= 1 && r.b <= 4) cnt[r.b]++; });
+    const chips = [1,2,3,4].map(b => `<span class="chip ${cnt[b] ? 'on' : ''}" title="${cnt[b]} folha(s) no ${b}º bimestre">${b}º bim${cnt[b] > 1 ? ' · ' + cnt[b] : ''}</span>`).join('');
+    return `<button class="aitem" data-id="${esc(a.id)}"><span class="nm">${esc(a.estudante || '(sem nome)')}</span><span class="tm">${a.turma ? 'Turma ' + esc(a.turma) : ''}</span><span class="chips">${chips}</span></button>`;
+  }).join('') + '</div>';
+  box.querySelectorAll('.aitem').forEach(b => b.addEventListener('click', () => openAluno(b.dataset.id, 'f1')));
+}
+
+$('#bNovo').addEventListener('click', async () => {
+  const r = await dialog('Novo PEI', `
+    <label>Nome do estudante</label><input id="dNome" autocomplete="off">
+    <label>Turma</label><input id="dTurma" autocomplete="off">
+    <label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano}">`, 'Criar', () => $('#dNome').value.trim() ? '' : 'Digite o nome do estudante.');
+  if (!r) return;
+  const ano = parseInt($('#dAno').value, 10) || S.ano;
+  let coord = '';
+  try { const c = await FB.getDoc(FB.doc(db, 'pei', 'config')); coord = (c.data() || {}).coordenadora || ''; } catch(_){}
+  try {
+    const ref = await FB.addDoc(FB.collection(db, 'pei_alunos'), {
+      ano, estudante: $('#dNome').value.trim(), turma: $('#dTurma').value.trim(), coordenadora: coord, resumo: {},
+      criadoPor: me.email, criadoEm: FB.serverTimestamp(), atualizadoPor: me.email, atualizadoEm: FB.serverTimestamp()
+    });
+    r.close();
+    if (ano !== S.ano) { S.ano = ano; fillAnos(); }
+    openAluno(ref.id, 'f1');
+  } catch(e){ r.error('Não consegui criar (' + code(e) + ').'); }
+});
+
+/* ---------- aluno ---------- */
+function openAluno(id, tab, rid){
+  unsubList && unsubList(); unsubList = null;
+  S.aid = id; S.tab = tab || 'f1'; S.rid = rid || null; S.aluno = null; S.regs = {};
+  $('#vList').hidden = true; $('#vAluno').hidden = false; $('#bBack').hidden = false;
+  ['#selAno','#q','#bNovo'].forEach(s => $(s).hidden = true);
+  $('#sheets').innerHTML = ''; $('#panel').innerHTML = '<span class="note">Carregando…</span>';
+  const aref = FB.doc(db, 'pei_alunos', id);
+  unsubAluno = FB.onSnapshot(aref, d => {
+    if (!d.exists()) { status('Esse PEI foi excluído'); openList(); return; }
+    const first = !S.aluno; S.aluno = d.data();
+    $('#tTitle').textContent = (S.aluno.estudante || '(sem nome)') + ' · ' + (S.aluno.ano || '');
+    if (first) render(); else { renderTabs(); if (S.tab !== 'f1') renderPanel(); applyRemote('a', S.aluno); }
+  }, e => status('Erro ao abrir: ' + code(e), true));
+  unsubRegs = FB.onSnapshot(FB.collection(aref, 'registros'), snap => {
+    S.regs = {}; snap.docs.forEach(d => S.regs[d.id] = { id: d.id, ...d.data() });
+    if (S.aluno) { renderTabs(); if (S.tab !== 'f1') renderPanel(); }
+  });
+}
+function renderTabs(){
+  const cnt = [0,0,0,0,0]; Object.values(S.regs).forEach(r => cnt[r.bimestre] = (cnt[r.bimestre] || 0) + 1);
+  const t = [['f1', 'Folha 1 · Dados do aluno']].concat([1,2,3,4].map(b => ['b' + b, `${b}º bimestre${cnt[b] ? ' (' + cnt[b] + ')' : ''}`]));
+  $('#tabs').innerHTML = t.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-t="${k}">${esc(l)}</button>`).join('');
+  $('#tabs').querySelectorAll('.tab').forEach(b => b.addEventListener('click', async () => {
+    if (b.dataset.t === S.tab) return;
+    await flush(); S.tab = b.dataset.t; S.rid = null; render();
+  }));
+}
+function render(){
+  renderTabs(); renderPanel();
+  if (S.tab === 'f1') { stopReg(); renderSheets(); }
+  else {
+    const b = +S.tab.slice(1);
+    if (!S.rid) { const mine = Object.values(S.regs).find(r => r.bimestre === b && r.autorUid === me.uid); if (mine) S.rid = mine.id; }
+    if (S.rid) openReg(S.rid); else { stopReg(); $('#sheets').innerHTML = ''; }
+  }
+}
+function canEditReg(r){ return r && (r.autorUid === me.uid || isAdmin); }
+
+function renderPanel(){
+  const p = $('#panel');
+  if (S.tab === 'f1') {
+    p.innerHTML = `<div class="note">Esta folha é compartilhada: os dados do aluno e a coordenadora aparecem em todas as folhas de bimestre. Tudo é salvo sozinho.</div>
+      <div class="acts">
+        <button class="btn primary" id="pPrint">Imprimir folha 1</button>
+        <button class="btn" id="pCopy">Copiar para outro ano</button>
+        ${isAdmin ? '<button class="btn danger" id="pDel">Excluir este PEI</button>' : ''}
+      </div>`;
+    $('#pPrint').onclick = () => printNow();
+    $('#pCopy').onclick = copyYear;
+    isAdmin && ($('#pDel').onclick = delAluno);
+    return;
+  }
+  const b = +S.tab.slice(1);
+  const regs = Object.values(S.regs).filter(r => r.bimestre === b).sort((x, y) => (x.docente || '').localeCompare(y.docente || '', 'pt'));
+  const mine = regs.find(r => r.autorUid === me.uid);
+  const cur = S.rid ? S.regs[S.rid] : null;
+  p.innerHTML = `
+    ${regs.length ? `<div class="note" style="margin-bottom:8px">Folhas do ${b}º bimestre (cada professor tem a sua):</div>` : `<div class="note">Ninguém fez a folha do ${b}º bimestre ainda.</div>`}
+    <div class="regs">${regs.map(r => `<button class="reg ${r.id === S.rid ? 'on' : ''}" data-r="${esc(r.id)}">${esc(r.docente || '(sem nome)')}<small>${esc(r.funcao || '')}${r.autorUid === me.uid ? ' · sua' : ''}</small></button>`).join('')}</div>
+    <div class="acts">
+      ${mine ? '' : `<button class="btn primary" id="pNew">+ Fazer minha folha do ${b}º bimestre</button>`}
+      ${cur ? '<button class="btn" id="pPrint">Imprimir (folha 1 + esta)</button>' : ''}
+      ${cur && canEditReg(cur) ? '<button class="btn" id="pDocente">Mudar nome / função</button><button class="btn danger" id="pDelReg">Excluir esta folha</button>' : ''}
+    </div>
+    ${cur && !canEditReg(cur) ? '<div class="note" style="margin-top:8px">Esta folha é de outro professor: você pode ver e imprimir, mas não alterar.</div>' : ''}`;
+  p.querySelectorAll('.reg').forEach(x => x.addEventListener('click', async () => { await flush(); S.rid = x.dataset.r; renderPanel(); openReg(S.rid); }));
+  $('#pNew') && ($('#pNew').onclick = () => newReg(b));
+  $('#pPrint') && ($('#pPrint').onclick = () => printNow());
+  $('#pDocente') && ($('#pDocente').onclick = editDocente);
+  $('#pDelReg') && ($('#pDelReg').onclick = delReg);
+}
+
+function stopReg(){ unsubReg && unsubReg(); unsubReg = null; S.reg = null; }
+function openReg(rid){
+  stopReg();
+  const ref = FB.doc(db, 'pei_alunos', S.aid, 'registros', rid);
+  let first = true;
+  unsubReg = FB.onSnapshot(ref, d => {
+    if (!d.exists()) { S.rid = null; stopReg(); $('#sheets').innerHTML = ''; renderPanel(); return; }
+    S.reg = { id: d.id, ...d.data() };
+    if (first) { first = false; renderSheets(); } else applyRemote('r', S.reg);
+  });
+}
+
+/* ---------- folhas ---------- */
+const area = (k, doc, h, title, ed, style) => `<div class="sec" style="${style}"><h2>${title}</h2><div class="area" contenteditable="${ed}" data-doc="${doc}" data-k="${k}" data-ph="Toque para escrever..."></div></div>`;
+function page1(ed){
+  const ro = ed ? '' : 'readonly';
+  return `<div class="page ${ed ? '' : 'ro'}">${ed ? '' : '<span class="lock noprint">Folha 1 · edite na aba “Folha 1”</span>'}<div class="frame">
+    <div class="header"><img src="cabecalho.jpg" alt="Prefeitura Municipal de Nipoã – EMEF Dr. Sidney Scaff"></div>
+    <div class="title">PLANO EDUCACIONAL INDIVIDUALIZADO – ANO LETIVO DE ${ed ? '<input data-doc="a" data-k="ano" inputmode="numeric" maxlength="4">' : '<span data-doc="a" data-k="ano" data-txt="1"></span>'}</div>
+    <div class="row"><span class="lbl">Estudante</span><input class="box-in grow" data-doc="a" data-k="estudante" ${ro}></div>
+    <div class="row">
+      <span class="lbl">Data Nascimento</span><input class="box-in w30" data-doc="a" data-k="nascimento" ${ro} placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric">
+      <span class="lbl" style="margin-left:1mm">Turma</span><input class="box-in w28" data-doc="a" data-k="turma" ${ro}>
+      <span class="lbl" style="margin-left:3mm">Sexo</span>
+      <div class="sexo" data-sexo><span class="chk" data-v="F"><span class="sq"></span>F</span><span class="chk" data-v="M"><span class="sq"></span>M</span></div>
+    </div>
+    <div class="lineq"><span>Laudo Médico:</span><input class="line-in" data-doc="a" data-k="laudo" ${ro}></div>
+    <div class="lineq"><span>Responsáveis Legais:</span><input class="line-in" data-doc="a" data-k="responsaveis" ${ro}></div>
+    <div class="lineq"><span>Telefones para contato:</span><input class="line-in" data-doc="a" data-k="telefones" ${ro}></div>
+    ${area('sensibilidade','a',0,'Apresenta sensibilidade a estímulos sensoriais intensos, como ruídos altos e luzes fortes? Quais?',ed,'height:39mm')}
+    ${area('saude','a',0,'Informações referentes à saúde:',ed,'height:29mm')}
+    ${area('conhecimentos','a',0,'Conhecimentos, habilidades e potencialidades:',ed,'height:42mm')}
+    ${area('limitacoes','a',0,'Limitações:',ed,'flex:1;margin-bottom:0')}
+    ${ed ? `<div class="lineq noprint" style="margin:3mm 0 0;border-top:1px dashed #bbb;padding-top:2mm"><span>Coordenadora Pedagógica (sai em todas as folhas):</span><input class="line-in" data-doc="a" data-k="coordenadora" placeholder="Nome da coordenadora" style="font-weight:700"></div>` : ''}
+  </div></div>`;
+}
+function page2(ed, b){
+  const ro = ed ? '' : 'readonly';
+  return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
+    ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'height:55mm')}
+    ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'height:104mm')}
+    ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'flex:1')}
+    <div class="date-row"><span>Nipoã,</span><input data-doc="r" data-k="dia" style="width:10mm" maxlength="2" inputmode="numeric" ${ro}><span>de</span><input data-doc="r" data-k="mes" style="width:48mm" list="meses" ${ro}><span>de <span data-doc="a" data-k="ano" data-txt="1"></span>.</span></div>
+    <datalist id="meses">${MESES.map(m => `<option>${m}</option>`).join('')}</datalist>
+    <div class="sigs">
+      <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="r" data-k="docente" ${ro} placeholder="Nome do(a) docente"><div class="role">Docente</div></div>
+      <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="a" data-k="coordenadora" readonly title="Muda na Folha 1"><div class="role">Coordenadora Pedagógica</div></div>
+    </div>
+  </div></div>`;
+}
+function renderSheets(){
+  const sh = $('#sheets');
+  if (S.tab === 'f1') sh.innerHTML = page1(true);
+  else if (S.reg) sh.innerHTML = page1(false) + page2(canEditReg(S.reg), S.reg.bimestre);
+  else { sh.innerHTML = ''; return; }
+  sh.querySelectorAll('[data-k]').forEach(f => {
+    const src = f.dataset.doc === 'a' ? S.aluno : S.reg;
+    setVal(f, (src || {})[f.dataset.k]);
+    const editable = f.isContentEditable || (f.tagName === 'INPUT' && !f.readOnly);
+    if (!editable) return;
+    f.addEventListener('input', () => {
+      if (f.dataset.k === 'nascimento') maskDate(f);
+      if (f.classList.contains('area')) fit(f);
+      queue(f.dataset.doc, f.dataset.k, getVal(f));
+    });
+    if (f.classList.contains('area')) f.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+  });
+  const sx = sh.querySelector('[data-sexo]');
+  if (sx) {
+    paintSexo(sx, (S.aluno || {}).sexo);
+    if (S.tab === 'f1') sx.querySelectorAll('.chk').forEach(c => c.addEventListener('click', () => {
+      const v = (S.aluno.sexo === c.dataset.v) ? '' : c.dataset.v; S.aluno.sexo = v; paintSexo(sx, v); queue('a', 'sexo', v);
+    }));
+    else sx.closest('.page').classList.remove('ed');
+  }
+  requestAnimationFrame(() => { sh.querySelectorAll('.area').forEach(fit); zoomPages(); });
+}
+function paintSexo(sx, v){ sx.querySelectorAll('.chk').forEach(c => c.querySelector('.sq').textContent = c.dataset.v === v ? 'X' : ''); }
+function setVal(f, v){
+  v = v == null ? '' : String(v);
+  if (f.dataset.txt) f.textContent = v; else if (f.isContentEditable || f.classList.contains('area')) { if (f.innerText !== v) f.innerText = v; } else if (f.value !== v) f.value = v;
+}
+function getVal(f){
+  if (f.dataset.k === 'ano') return parseInt(f.value, 10) || f.value;
+  return f.isContentEditable ? f.innerText.replace(/\n$/, '') : f.value;
+}
+function applyRemote(doc, data){
+  document.querySelectorAll(`#sheets [data-doc="${doc}"]`).forEach(f => {
+    if (f === document.activeElement || (pend[doc] && f.dataset.k in pend[doc])) return;
+    setVal(f, data[f.dataset.k]); if (f.classList.contains('area')) fit(f);
+  });
+  if (doc === 'a') { const sx = document.querySelector('#sheets [data-sexo]'); sx && paintSexo(sx, data.sexo); }
+}
+function maskDate(f){
+  let d = f.value.replace(/\D/g, '').slice(0, 8);
+  if (d.length > 4) d = d.slice(0,2) + '/' + d.slice(2,4) + '/' + d.slice(4); else if (d.length > 2) d = d.slice(0,2) + '/' + d.slice(2);
+  f.value = d;
+}
+function fit(a){
+  let size = 11; a.style.fontSize = size + 'pt';
+  while (a.scrollHeight > a.clientHeight + 1 && size > 7.5) { size -= 0.5; a.style.fontSize = size + 'pt'; }
+  a.classList.toggle('over', a.scrollHeight > a.clientHeight + 1);
+}
+
+/* ---------- salvar ---------- */
+const pend = { a: null, r: null }; let saveT = null;
+function queue(doc, k, v){
+  pend[doc] = pend[doc] || {}; pend[doc][k] = v;
+  status('Salvando…'); clearTimeout(saveT); saveT = setTimeout(flush, 900);
+}
+async function flush(){
+  clearTimeout(saveT);
+  const a = pend.a, r = pend.r; pend.a = pend.r = null;
+  if (!a && !r) return;
+  const stamp = { atualizadoEm: FB.serverTimestamp(), atualizadoPor: me.email };
+  try {
+    const jobs = [];
+    if (a && S.aid) jobs.push(FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ...a, ...stamp }));
+    if (r && S.aid && S.reg) {
+      jobs.push(FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', S.reg.id), { ...r, ...stamp }));
+      if ('docente' in r) jobs.push(FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + S.reg.id + '.d']: r.docente }));
+    }
+    await Promise.all(jobs);
+    status('Salvo ✓');
+  } catch(e){
+    status(code(e).includes('permission') ? 'Sem permissão para salvar' : 'Não salvou – verifique a internet', true);
+  }
+}
+window.addEventListener('beforeunload', e => { if (pend.a || pend.r) { flush(); e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+/* ---------- ações ---------- */
+async function newReg(b){
+  const outros = Object.values(S.regs).sort((x, y) => x.bimestre - y.bimestre);
+  const r = await dialog(`Minha folha do ${b}º bimestre`, `
+    <label>Seu nome (como vai sair em “Docente”)</label><input id="dDoc" value="${esc(perfil.nome || '')}" autocomplete="name">
+    <label>Sua função</label><select id="dFun">${FUNCOES.map(f => `<option ${f === perfil.funcao ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
+    <label>Começar com o texto de</label><select id="dBase"><option value="">Folha em branco</option>${outros.map(o => `<option value="${esc(o.id)}">${o.bimestre}º bim · ${esc(o.docente || '(sem nome)')}</option>`).join('')}</select>
+    <div class="note" style="margin-top:8px">A coordenadora e os dados do aluno vêm da Folha 1.</div>`, 'Criar folha', () => $('#dDoc').value.trim() ? '' : 'Digite seu nome.');
+  if (!r) return;
+  const nome = $('#dDoc').value.trim(), funcao = $('#dFun').value, base = $('#dBase').value;
+  let txt = { adaptacoes: '', planejamento: '', habilidade: '' };
+  try {
+    if (base) { const bd = await FB.getDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', base)); const x = bd.data() || {}; txt = { adaptacoes: x.adaptacoes || '', planejamento: x.planejamento || '', habilidade: x.habilidade || '' }; }
+    const hoje = new Date();
+    const ref = await FB.addDoc(FB.collection(db, 'pei_alunos', S.aid, 'registros'), {
+      bimestre: b, docente: nome, funcao, autorUid: me.uid, autorEmail: me.email, ...txt,
+      dia: String(hoje.getDate()), mes: MESES[hoje.getMonth()],
+      criadoEm: FB.serverTimestamp(), atualizadoEm: FB.serverTimestamp(), atualizadoPor: me.email
+    });
+    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + ref.id]: { b, d: nome, f: funcao } });
+    if (perfil.nome !== nome || perfil.funcao !== funcao) {
+      perfil = { nome, funcao, email: me.email };
+      FB.setDoc(FB.doc(db, 'pei_prof', me.uid), perfil, { merge: true }).catch(() => {});
+      $('#who').textContent = nome;
+    }
+    r.close(); S.rid = ref.id; renderPanel(); openReg(ref.id);
+  } catch(e){ r.error('Não consegui criar (' + code(e) + ').'); }
+}
+async function editDocente(){
+  const cur = S.regs[S.rid]; if (!cur) return;
+  const r = await dialog('Nome e função', `
+    <label>Nome (sai em “Docente”)</label><input id="dDoc" value="${esc(cur.docente || '')}">
+    <label>Função</label><select id="dFun">${FUNCOES.map(f => `<option ${f === cur.funcao ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>`, 'Salvar');
+  if (!r) return;
+  const nome = $('#dDoc').value.trim(), funcao = $('#dFun').value;
+  try {
+    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', cur.id), { docente: nome, funcao, atualizadoEm: FB.serverTimestamp(), atualizadoPor: me.email });
+    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + cur.id]: { b: cur.bimestre, d: nome, f: funcao } });
+    r.close();
+  } catch(e){ r.error('Não consegui salvar (' + code(e) + ').'); }
+}
+async function delReg(){
+  const cur = S.regs[S.rid]; if (!cur) return;
+  const r = await dialog('Excluir folha', `<p>Excluir a folha de <b>${esc(cur.docente || '')}</b> do ${cur.bimestre}º bimestre? Não dá para desfazer.</p>`, 'Excluir', null, true);
+  if (!r) return;
+  try {
+    pend.r = null;
+    await FB.deleteDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', cur.id));
+    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + cur.id]: FB.deleteField() });
+    r.close(); S.rid = null; stopReg(); $('#sheets').innerHTML = ''; renderPanel();
+  } catch(e){ r.error('Não consegui excluir (' + code(e) + ').'); }
+}
+async function delAluno(){
+  const r = await dialog('Excluir PEI', `<p>Excluir o PEI de <b>${esc(S.aluno.estudante || '')}</b> (${esc(S.aluno.ano)}) com todas as folhas de bimestre? Não dá para desfazer.</p>`, 'Excluir tudo', null, true);
+  if (!r) return;
+  try {
+    const id = S.aid; pend.a = pend.r = null;
+    const regs = Object.keys(S.regs);
+    [unsubAluno, unsubRegs, unsubReg].forEach(f => f && f()); unsubAluno = unsubRegs = unsubReg = null;
+    for (const rid of regs) await FB.deleteDoc(FB.doc(db, 'pei_alunos', id, 'registros', rid));
+    await FB.deleteDoc(FB.doc(db, 'pei_alunos', id));
+    r.close(); openList();
+  } catch(e){ r.error('Não consegui excluir (' + code(e) + ').'); }
+}
+async function copyYear(){
+  await flush();
+  const r = await dialog('Copiar para outro ano', `
+    <p class="note">Cria um PEI novo com os dados da Folha 1 (aluno, saúde, limitações, coordenadora). As folhas de bimestre começam vazias.</p>
+    <label>Ano letivo do novo PEI</label><input id="dAno" type="number" inputmode="numeric" value="${(+S.aluno.ano || ANO_ATUAL) + 1}">`, 'Copiar');
+  if (!r) return;
+  const ano = parseInt($('#dAno').value, 10);
+  if (!(ano > 2000 && ano < 2200)) return r.error('Ano inválido.');
+  const { resumo, criadoEm, atualizadoEm, ...base } = S.aluno;
+  try {
+    const ref = await FB.addDoc(FB.collection(db, 'pei_alunos'), { ...base, ano, resumo: {}, criadoPor: me.email, criadoEm: FB.serverTimestamp(), atualizadoPor: me.email, atualizadoEm: FB.serverTimestamp() });
+    r.close(); S.ano = ano; fillAnos(); openAluno(ref.id, 'f1');
+  } catch(e){ r.error('Não consegui copiar (' + code(e) + ').'); }
+}
+
+/* ---------- administrador ---------- */
+$('#bAdmin').addEventListener('click', async () => {
+  let cfg = { professores: [], coordenadora: '' };
+  try { const c = await FB.getDoc(FB.doc(db, 'pei', 'config')); if (c.exists()) cfg = { ...cfg, ...c.data() }; } catch(_){}
+  let lista = [...(cfg.professores || [])];
+  const r = await dialog('Professores do PEI', `
+    <p class="note">Só os e-mails desta lista entram no PEI. Depois de incluir, avise o professor para abrir o site e tocar em “Primeiro acesso? Criar minha senha”.</p>
+    <label>Incluir e-mail</label>
+    <div style="display:flex;gap:6px"><input id="dMail" type="email" placeholder="professor@email.com"><button class="btn" id="dAdd" type="button">Incluir</button></div>
+    <ul class="plist" id="dList"></ul>
+    <label>Coordenadora padrão (para PEIs novos)</label><input id="dCoord" value="${esc(cfg.coordenadora || '')}">`, 'Salvar', null, false, card => {
+      const paint = () => {
+        const ul = card.querySelector('#dList');
+        ul.innerHTML = lista.length ? lista.map((m, i) => `<li><span>${esc(m)}</span><button data-i="${i}" title="Remover">×</button></li>`).join('') : '<li><span class="note">Nenhum professor ainda.</span></li>';
+        ul.querySelectorAll('button').forEach(b => b.onclick = () => { lista.splice(+b.dataset.i, 1); paint(); });
+      };
+      const add = () => { const m = card.querySelector('#dMail').value.trim().toLowerCase(); if (m && /.+@.+\..+/.test(m) && !lista.includes(m)) { lista.push(m); lista.sort(); } card.querySelector('#dMail').value = ''; paint(); };
+      card.querySelector('#dAdd').onclick = add;
+      card.querySelector('#dMail').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+      paint();
+    });
+  if (!r) return;
+  const pendente = $('#dMail').value.trim().toLowerCase();
+  if (pendente && /.+@.+\..+/.test(pendente) && !lista.includes(pendente)) lista.push(pendente);
+  try { await FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: lista, coordenadora: $('#dCoord').value.trim() }, { merge: true }); r.close(); status('Lista salva ✓'); }
+  catch(e){ r.error('Não consegui salvar (' + code(e) + ').'); }
+});
+
+/* ---------- diálogo ---------- */
+function dialog(title, body, okText, validate, danger, onOpen){
+  return new Promise(res => {
+    const root = $('#dlgRoot');
+    root.innerHTML = `<div class="dlg"><form class="card"><h3>${esc(title)}</h3>${body}<div class="err" id="dErr"></div>
+      <div class="acts"><button class="btn" type="button" id="dNo">Cancelar</button><button class="btn ${danger ? 'danger' : 'primary'}" type="submit" id="dOk">${esc(okText)}</button></div></form></div>`;
+    const form = root.querySelector('form');
+    const close = () => { root.innerHTML = ''; };
+    const api = { close, error: t => { root.querySelector('#dErr') && (root.querySelector('#dErr').textContent = t); root.querySelector('#dOk') && (root.querySelector('#dOk').disabled = false); } };
+    onOpen && onOpen(form);
+    const firstIn = form.querySelector('input'); firstIn && setTimeout(() => firstIn.focus(), 30);
+    root.querySelector('#dNo').onclick = () => { close(); res(null); };
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const er = validate && validate(); if (er) return api.error(er);
+      root.querySelector('#dOk').disabled = true; res(api);
+    });
+  });
+}
+
+/* ---------- imprimir / tela pequena ---------- */
+async function printNow(){ await flush(); if (document.activeElement) document.activeElement.blur(); document.querySelectorAll('.page').forEach(p => p.style.zoom = ''); setTimeout(() => window.print(), 50); }
+function zoomPages(){
+  const w = 210 * 96 / 25.4 + 20;
+  const z = Math.min(1, window.innerWidth / w);
+  document.querySelectorAll('.page').forEach(p => p.style.zoom = z < 1 ? z : '');
+}
+window.addEventListener('resize', zoomPages);
+window.addEventListener('beforeprint', () => document.querySelectorAll('.page').forEach(p => p.style.zoom = ''));
+window.addEventListener('afterprint', zoomPages);
+
+boot();
+}
+</script>
+</body>
+</html>

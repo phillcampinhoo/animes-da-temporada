@@ -26,5 +26,44 @@ service cloud.firestore {
       allow read: if (logado() && codigoOk(escola)) || antigaAdmin(escola);
       allow write: if admin() && (codigoOk(escola) || escola == 'principal');
     }
+
+    // ===================== PEI =====================
+    // Só entram os e-mails da lista em /pei/config (campo "professores"), com e-mail confirmado.
+    function profPEI() {
+      return logado() && request.auth.token.email != null && (
+        admin() || (
+          request.auth.token.email_verified == true &&
+          exists(/databases/$(database)/documents/pei/config) &&
+          request.auth.token.email.lower() in get(/databases/$(database)/documents/pei/config).data.professores
+        )
+      );
+    }
+
+    // Lista de professores e coordenadora padrão: professores leem; só o administrador altera.
+    match /pei/config {
+      allow read: if profPEI();
+      allow write: if admin();
+    }
+
+    // Perfil do professor (nome e função que saem em "Docente").
+    match /pei_prof/{uid} {
+      allow read: if profPEI();
+      allow write: if profPEI() && request.auth.uid == uid;
+    }
+
+    // Folha 1 do aluno: todos os professores leem e editam; só o administrador exclui.
+    match /pei_alunos/{aluno} {
+      allow read, create, update: if profPEI();
+      allow delete: if admin();
+
+      // Folhas de bimestre: cada professor altera só a sua (o administrador pode todas).
+      match /registros/{reg} {
+        allow read: if profPEI();
+        allow create: if profPEI() && request.resource.data.autorUid == request.auth.uid;
+        allow update: if profPEI() && (resource.data.autorUid == request.auth.uid || admin())
+                      && request.resource.data.autorUid == resource.data.autorUid;
+        allow delete: if profPEI() && (resource.data.autorUid == request.auth.uid || admin());
+      }
+    }
   }
 }
