@@ -44,3 +44,4 @@ Fica em **https://animeseason.com.br/pei/** (pasta `pei/`). Usa o mesmo Firebase
   A turma do aluno é escolhida ao criar o PEI e pode ser trocada na aba Dados do aluno.
 - **Salvar PDF:** os botões "Salvar PDF" geram o arquivo no próprio navegador e baixam no computador (no iPad, vão para o app Arquivos).
 - As regras do PEI estão no final de `firestore.rules` (cole o arquivo inteiro no Firebase).
+- **Acesso às folhas:** o professor da sala vê só as folhas dele. Especialistas (função diferente de "Professor(a) da sala") veem as folhas de todos, sem poder alterar, para fazer a sua cópia. O administrador vê e altera todas. Isso vale também nas regras do Firestore (`firestore.rules`).

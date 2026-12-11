@@ -54,6 +54,17 @@ service cloud.firestore {
       return d.get('autorUid', '') == request.auth.uid || (d.get('autorLogin', '') != '' && meuLogin(d.autorLogin));
     }
 
+    // Especialista: a função dele em /pei/config (campo "funcoes") existe e não é "Professor(a) da sala".
+    function chaveFuncao() {
+      let e = request.auth.token.email.lower();
+      return e.matches('.*@pei[.]animeseason[.]com[.]br') ? e.split('@')[0].split('[+]')[0] : e;
+    }
+    function especialistaPEI() {
+      let f = get(/databases/$(database)/documents/pei/config).data.get('funcoes', {});
+      let fn = f.get(chaveFuncao(), '');
+      return fn != '' && fn != 'Professor(a) da sala';
+    }
+
     // Usuário -> login atual (para entrar com nome). Qualquer um consulta um nome; só o administrador altera.
     match /pei_logins/{k} {
       allow get: if true;
@@ -77,9 +88,11 @@ service cloud.firestore {
       allow read, create, update: if profPEI();
       allow delete: if admin();
 
-      // Folhas de bimestre: cada professor altera só a sua, mesmo depois de trocar a senha (o administrador pode todas).
+      // Folhas de bimestre: cada professor vê e altera só a sua, mesmo depois de trocar a senha.
+      // Especialistas veem (sem alterar) as folhas dos outros, para copiar. O administrador vê e altera todas.
       match /registros/{reg} {
-        allow read: if profPEI();
+        allow read: if profPEI() && (admin() || resource.data.autorUid == request.auth.uid
+                                    || resource.data.autorLogin == chaveFuncao() || especialistaPEI());
         allow create: if profPEI() && request.resource.data.autorUid == request.auth.uid
                       && (request.resource.data.get('autorLogin', '') == '' || meuLogin(request.resource.data.autorLogin));
         allow update: if profPEI() && (admin() || donoReg(resource.data))

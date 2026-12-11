@@ -288,7 +288,9 @@ const ehInterno = m => String(m || '').toLowerCase().endsWith(DOM_LOGIN);
 const nomeLogin = m => ehInterno(m) ? String(m).slice(0, -DOM_LOGIN.length).split('+')[0] : (m || '');
 const normT = s => String(s || '').trim().replace(/\s+/g, ' ');
 
-let FB, auth, db, me = null, isAdmin = false, perfil = {}, myKey = '';
+let FB, auth, db, me = null, isAdmin = false, perfil = {}, myKey = '', souEsp = false;
+const SALA = 'Professor(a) da sala';
+const veTodas = () => isAdmin || souEsp;   // administrador e especialistas veem as folhas de todos; o professor da sala só as dele
 const chaveFun = m => (nomeLogin(m) || '').toLowerCase();   // chave da função do professor em pei/config.funcoes
 async function minhaFuncao(){ try { const c = await FB.getDoc(FB.doc(db, 'pei', 'config')); return ((c.data() || {}).funcoes || {})[chaveFun(me.email)] || ''; } catch(_){ return ''; } }
 const S = { ano: ANO_ATUAL, alunos: [], turmas: [], pasta: null, aid: null, aluno: null, regs: {}, regsOk: false, tab: 'auto', rid: null, reg: null };
@@ -316,6 +318,8 @@ async function onUser(u){
   try {
     const c = await FB.getDoc(FB.doc(db, 'pei', 'config'));
     if (!c.exists() && isAdmin) await FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: [], coordenadora: '' });
+    const fun = ((c.data() || {}).funcoes || {})[(nomeLogin(me.email) || '').toLowerCase()] || '';
+    souEsp = !!fun && fun !== SALA;
   } catch(e){
     if (code(e).includes('permission')) return showBlocked();
     return gate('Sem conexão', 'Não consegui falar com o banco de dados. Verifique a internet.', [['Tentar de novo', () => onUser(auth.currentUser), 'primary'], ['Sair', () => FB.signOut(auth)]]);
@@ -435,7 +439,7 @@ function pastas(){
 }
 const nomePasta = p => (S.ano === 'todos' ? p.ano + ' · ' : '') + (p.nome || 'Sem turma');
 function linhaAluno(a, mostraTurma){
-  const cnt = [0,0,0,0,0]; Object.values(a.resumo || {}).forEach(r => { if (r && r.b >= 1 && r.b <= 4) cnt[r.b]++; });
+  const cnt = [0,0,0,0,0]; Object.values(a.resumo || {}).forEach(r => { if (r && r.b >= 1 && r.b <= 4 && (veTodas() || r.u === (myKey || me.uid) || (!r.u && perfil.nome && r.d === perfil.nome))) cnt[r.b]++; });
   const chips = [1,2,3,4].map(b => `<span class="chip ${cnt[b] ? 'on' : ''}" title="${cnt[b]} folha(s) no ${b}º bimestre">${b}º bim${cnt[b] > 1 ? ' · ' + cnt[b] : ''}</span>`).join('');
   const tm = mostraTurma ? (S.ano === 'todos' ? esc(a.ano) + ' · ' : '') + (a.turma ? 'Turma ' + esc(a.turma) : 'Sem turma') : '';
   return `<button class="aitem" data-id="${esc(a.id)}"><span class="nm">${esc(a.estudante || '(sem nome)')}</span><span class="tm">${tm}</span><span class="chips">${chips}</span></button>`;
@@ -550,7 +554,9 @@ function openAluno(id, tab, rid){
     $('#tTitle').textContent = (S.aluno.estudante || '(sem nome)') + ' · ' + (S.aluno.ano || '');
     if (!shown) tryFirst(); else { renderTabs(); renderPanel(); applyRemote('a', S.aluno); }
   }, e => status('Erro ao abrir: ' + code(e), true));
-  unsubRegs = FB.onSnapshot(FB.collection(aref, 'registros'), snap => {
+  const rcol = FB.collection(aref, 'registros');
+  const rq = veTodas() ? rcol : FB.query(rcol, myKey ? FB.where('autorLogin', '==', myKey) : FB.where('autorUid', '==', me.uid));
+  unsubRegs = FB.onSnapshot(rq, snap => {
     S.regs = {}; snap.docs.forEach(d => S.regs[d.id] = { id: d.id, ...d.data() }); S.regsOk = true;
     if (!shown) tryFirst(); else { renderTabs(); renderPanel(); }
   }, () => { S.regsOk = true; tryFirst(); });
@@ -593,7 +599,7 @@ function renderPanel(){
   const mine = regs.find(ehMeu);
   const cur = S.rid ? S.regs[S.rid] : null;
   p.innerHTML = `
-    ${regs.length ? `<div class="note" style="margin-bottom:8px">Folhas do ${b}º bimestre (cada professor tem a sua):</div>` : `<div class="note">Ninguém fez a folha do ${b}º bimestre ainda.</div>`}
+    ${regs.length ? `<div class="note" style="margin-bottom:8px">${veTodas() ? `Folhas do ${b}º bimestre (cada professor tem a sua):` : `Sua folha do ${b}º bimestre:`}</div>` : `<div class="note">${veTodas() ? `Ninguém fez a folha do ${b}º bimestre ainda.` : `Você ainda não fez a sua folha do ${b}º bimestre.`}</div>`}
     <div class="regs">${regs.map(r => `<button class="reg ${r.id === S.rid ? 'on' : ''}" data-r="${esc(r.id)}">${esc(r.docente || '(sem nome)')}<small>${esc(r.funcao || '')}${ehMeu(r) ? ' · sua' : ''}</small></button>`).join('')}</div>
     <div class="acts">
       ${mine ? '' : `<button class="btn primary" id="pNew">+ Fazer minha folha do ${b}º bimestre</button>`}
@@ -769,7 +775,7 @@ async function newReg(b){
       dia: String(hoje.getDate()), mes: MESES[hoje.getMonth()],
       criadoEm: FB.serverTimestamp(), atualizadoEm: FB.serverTimestamp(), atualizadoPor: me.email
     });
-    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + ref.id]: { b, d: nome, f: funcao } });
+    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + ref.id]: { b, d: nome, f: funcao, u: myKey || me.uid } });
     if (perfil.nome !== nome || perfil.funcao !== funcao) {
       perfil = { nome, funcao, email: me.email };
       FB.setDoc(FB.doc(db, 'pei_prof', myKey || me.uid), perfil, { merge: true }).catch(() => {});
@@ -787,7 +793,7 @@ async function editDocente(){
   const nome = $('#dDoc').value.trim(), funcao = $('#dFun') ? $('#dFun').value : (cur.funcao || '');
   try {
     await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', cur.id), { docente: nome, funcao, atualizadoEm: FB.serverTimestamp(), atualizadoPor: me.email });
-    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + cur.id]: { b: cur.bimestre, d: nome, f: funcao } });
+    await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + cur.id]: { b: cur.bimestre, d: nome, f: funcao, u: cur.autorLogin || cur.autorUid } });
     r.close();
   } catch(e){ r.error('Não consegui salvar (' + code(e) + ').'); }
 }
