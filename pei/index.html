@@ -146,17 +146,10 @@
       <input id="lMail" type="email" autocomplete="username" required>
       <label for="lPass">Senha</label>
       <input id="lPass" type="password" autocomplete="current-password" required minlength="6">
-      <div id="lConfWrap" hidden>
-        <label for="lPass2">Repita a senha</label>
-        <input id="lPass2" type="password" autocomplete="new-password" minlength="6">
-      </div>
       <button class="btn primary full" id="lBtn" type="submit">Entrar</button>
       <div class="err" id="lErr"></div>
     </form>
-    <div class="row2">
-      <button class="link" id="lToggle" type="button">Primeiro acesso? Criar minha senha</button>
-      <button class="link" id="lForgot" type="button">Esqueci a senha</button>
-    </div>
+    <p style="margin:14px 0 0;font-size:13px">Não tem login ou esqueceu a senha? Fale com o administrador.</p>
   </div>
 </div>
 
@@ -229,7 +222,6 @@ async function onUser(u){
   me = u && !u.isAnonymous ? u : null;
   if (!me) return showLogin();
   isAdmin = (me.email || '').toLowerCase() === ADMIN;
-  if (!isAdmin && !me.emailVerified) return showVerify();
   try {
     const c = await FB.getDoc(FB.doc(db, 'pei', 'config'));
     if (!c.exists() && isAdmin) await FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: [], coordenadora: '' });
@@ -243,51 +235,22 @@ async function onUser(u){
 const code = e => (e && e.code) || '';
 
 /* =================== login =================== */
-let modoCriar = false;
 function show(id){ ['vLogin','vGate','vApp'].forEach(v => $('#'+v).hidden = v !== id); }
-function showLogin(){
-  show('vLogin'); $('#lErr').textContent = '';
-}
-function setModo(c){
-  modoCriar = c;
-  $('#lConfWrap').hidden = !c; $('#lPass2').required = c;
-  $('#lBtn').textContent = c ? 'Criar senha' : 'Entrar';
-  $('#lPass').autocomplete = c ? 'new-password' : 'current-password';
-  $('#lMsg').textContent = c ? 'Use o e-mail que a escola cadastrou para você e escolha uma senha (mínimo 6 letras ou números).' : 'Entre com o seu e-mail e senha de professor.';
-  $('#lToggle').textContent = c ? 'Já tenho senha' : 'Primeiro acesso? Criar minha senha';
-  $('#lErr').textContent = '';
-}
-$('#lToggle').addEventListener('click', () => setModo(!modoCriar));
+function showLogin(){ show('vLogin'); $('#lErr').textContent = ''; }
 $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault();
   const m = $('#lMail').value.trim(), p = $('#lPass').value;
-  $('#lErr').textContent = ''; $('#lErr').classList.remove('ok');
-  if (modoCriar && p !== $('#lPass2').value) { $('#lErr').textContent = 'As duas senhas não são iguais.'; return; }
-  $('#lBtn').disabled = true;
-  try {
-    if (modoCriar) {
-      const cr = await FB.createUserWithEmailAndPassword(auth, m, p);
-      try { await FB.sendEmailVerification(cr.user); } catch(_){}
-    } else await FB.signInWithEmailAndPassword(auth, m, p);
-    $('#lPass').value = ''; $('#lPass2').value = '';
-  } catch(err){
+  $('#lErr').textContent = ''; $('#lBtn').disabled = true;
+  try { await FB.signInWithEmailAndPassword(auth, m, p); $('#lPass').value = ''; }
+  catch(err){
     const c = code(err);
     $('#lErr').textContent =
-      c.includes('email-already') ? 'Esse e-mail já tem senha. Toque em "Já tenho senha" para entrar, ou em "Esqueci a senha".' :
-      c.includes('weak-password') ? 'Senha fraca: use pelo menos 6 caracteres.' :
       c.includes('invalid-email') ? 'E-mail inválido.' :
       c.includes('invalid') || c.includes('wrong') || c.includes('not-found') ? 'E-mail ou senha incorretos.' :
       c.includes('too-many') ? 'Muitas tentativas. Espere alguns minutos.' :
-      c.includes('network') ? 'Sem internet.' :
-      c.includes('operation-not-allowed') ? 'O login por e-mail não está ativado no Firebase.' : 'Não foi possível entrar.';
+      c.includes('network') ? 'Sem internet.' : 'Não foi possível entrar.';
   }
   $('#lBtn').disabled = false;
-});
-$('#lForgot').addEventListener('click', async () => {
-  const m = $('#lMail').value.trim();
-  if (!m) { $('#lErr').textContent = 'Digite seu e-mail acima e toque de novo em "Esqueci a senha".'; return; }
-  try { await FB.sendPasswordResetEmail(auth, m); $('#lErr').classList.add('ok'); $('#lErr').textContent = 'Se esse e-mail tiver cadastro, chegará um link para criar uma nova senha.'; }
-  catch(e){ $('#lErr').textContent = code(e).includes('invalid-email') ? 'E-mail inválido.' : 'Não consegui enviar agora.'; }
 });
 
 function gate(title, text, acts){
@@ -295,18 +258,8 @@ function gate(title, text, acts){
   const box = $('#gActs'); box.innerHTML = '';
   acts.forEach(([t, fn, cls]) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.onclick = fn; box.appendChild(b); });
 }
-function showVerify(){
-  gate('Confirme seu e-mail', `Enviamos um link para ${me.email}. Abra o e-mail (veja também o spam), toque no link e depois volte aqui e toque em "Já confirmei".`, [
-    ['Já confirmei', async () => {
-      await me.reload(); await me.getIdToken(true);
-      if (auth.currentUser.emailVerified) onUser(auth.currentUser); else $('#gErr').textContent = 'Ainda não aparece como confirmado. Abra o link do e-mail e tente de novo.';
-    }, 'primary'],
-    ['Reenviar e-mail', async () => { try { await FB.sendEmailVerification(me); $('#gErr').textContent = 'E-mail reenviado.'; } catch(e){ $('#gErr').textContent = 'Espere um pouco antes de pedir outro.'; } }],
-    ['Sair', () => FB.signOut(auth)]
-  ]);
-}
 function showBlocked(){
-  gate('Acesso ainda não liberado', `O e-mail ${me.email} ainda não está na lista de professores do PEI. Peça para o administrador incluir o seu e-mail e depois toque em "Tentar de novo".`, [
+  gate('Acesso ainda não liberado', `O e-mail ${me.email} ainda não está na lista de professores do PEI. Peça para o administrador cadastrar você e depois toque em "Tentar de novo".`, [
     ['Tentar de novo', () => onUser(auth.currentUser), 'primary'], ['Sair', () => FB.signOut(auth)]
   ]);
 }
@@ -678,30 +631,69 @@ async function copyYear(){
 }
 
 /* ---------- administrador ---------- */
+let authCria = null;
+function criadorAuth(){
+  if (!authCria) {
+    const app2 = FB.initializeApp(CFG.firebase, 'pei-cadastro');
+    authCria = FB.initializeAuth(app2, { persistence: FB.inMemoryPersistence });
+  }
+  return authCria;
+}
 $('#bAdmin').addEventListener('click', async () => {
   let cfg = { professores: [], coordenadora: '' };
   try { const c = await FB.getDoc(FB.doc(db, 'pei', 'config')); if (c.exists()) cfg = { ...cfg, ...c.data() }; } catch(_){}
   let lista = [...(cfg.professores || [])];
+  const salvarLista = () => FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: lista }, { merge: true });
   const r = await dialog('Professores do PEI', `
-    <p class="note">Só os e-mails desta lista entram no PEI. Depois de incluir, avise o professor para abrir o site e tocar em “Primeiro acesso? Criar minha senha”.</p>
-    <label>Incluir e-mail</label>
-    <div style="display:flex;gap:6px"><input id="dMail" type="email" placeholder="professor@email.com"><button class="btn" id="dAdd" type="button">Incluir</button></div>
+    <p class="note">Cadastre aqui o login de cada professor. Só quem está nesta lista entra no PEI. Passe o e-mail e a senha para o professor.</p>
+    <label>E-mail do professor</label><input id="dMail" type="email" autocomplete="off" placeholder="professor@email.com">
+    <label>Senha (mínimo 6 caracteres)</label><input id="dPass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="dAdd" type="button">Cadastrar professor</button><button class="btn" id="dForce" type="button" hidden>Incluir mesmo assim</button></div>
+    <div class="err" id="dMsg"></div>
     <ul class="plist" id="dList"></ul>
-    <label>Coordenadora padrão (para PEIs novos)</label><input id="dCoord" value="${esc(cfg.coordenadora || '')}">`, 'Salvar', null, false, card => {
+    <label>Coordenadora padrão (para PEIs novos)</label><input id="dCoord" value="${esc(cfg.coordenadora || '')}">`, 'Salvar e fechar', null, false, card => {
+      const msg = (t, ok) => { const m = card.querySelector('#dMsg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
       const paint = () => {
         const ul = card.querySelector('#dList');
-        ul.innerHTML = lista.length ? lista.map((m, i) => `<li><span>${esc(m)}</span><button data-i="${i}" title="Remover">×</button></li>`).join('') : '<li><span class="note">Nenhum professor ainda.</span></li>';
-        ul.querySelectorAll('button').forEach(b => b.onclick = () => { lista.splice(+b.dataset.i, 1); paint(); });
+        ul.innerHTML = lista.length ? lista.map((m, i) => `<li><span>${esc(m)}</span><button type="button" data-i="${i}" title="Tirar o acesso">×</button></li>`).join('') : '<li><span class="note">Nenhum professor cadastrado.</span></li>';
+        ul.querySelectorAll('button').forEach(b => b.onclick = async () => {
+          const m = lista[+b.dataset.i]; lista.splice(+b.dataset.i, 1); paint();
+          try { await salvarLista(); msg(m + ' não entra mais no PEI.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
+        });
       };
-      const add = () => { const m = card.querySelector('#dMail').value.trim().toLowerCase(); if (m && /.+@.+\..+/.test(m) && !lista.includes(m)) { lista.push(m); lista.sort(); } card.querySelector('#dMail').value = ''; paint(); };
-      card.querySelector('#dAdd').onclick = add;
-      card.querySelector('#dMail').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+      const incluir = async m => {
+        if (!lista.includes(m)) { lista.push(m); lista.sort(); }
+        await salvarLista(); paint();
+        card.querySelector('#dMail').value = ''; card.querySelector('#dPass').value = ''; card.querySelector('#dForce').hidden = true;
+      };
+      card.querySelector('#dAdd').onclick = async () => {
+        const m = card.querySelector('#dMail').value.trim().toLowerCase(), p = card.querySelector('#dPass').value;
+        card.querySelector('#dForce').hidden = true;
+        if (!/.+@.+\..+/.test(m)) return msg('Digite um e-mail válido.');
+        if (p.length < 6) return msg('A senha precisa ter pelo menos 6 caracteres.');
+        const btn = card.querySelector('#dAdd'); btn.disabled = true; msg('Cadastrando…', true);
+        try {
+          const a2 = criadorAuth();
+          await FB.createUserWithEmailAndPassword(a2, m, p);
+          await FB.signOut(a2);
+          await incluir(m);
+          msg('Pronto! ' + m + ' já pode entrar com a senha que você escolheu.', true);
+        } catch(e){
+          const c = code(e);
+          if (c.includes('email-already')) { msg('Esse e-mail já tem login (a senha continua a que foi criada antes). Se você confia que é do professor, toque em "Incluir mesmo assim".'); card.querySelector('#dForce').hidden = false; }
+          else msg(c.includes('invalid-email') ? 'E-mail inválido.' : c.includes('weak') ? 'Senha fraca: use pelo menos 6 caracteres.' : c.includes('network') ? 'Sem internet.' : 'Não consegui cadastrar (' + c + ').');
+        }
+        btn.disabled = false;
+      };
+      card.querySelector('#dForce').onclick = async () => {
+        const m = card.querySelector('#dMail').value.trim().toLowerCase();
+        try { await incluir(m); msg(m + ' incluído na lista.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
+      };
+      ['#dMail','#dPass'].forEach(s => card.querySelector(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); card.querySelector('#dAdd').click(); } }));
       paint();
     });
   if (!r) return;
-  const pendente = $('#dMail').value.trim().toLowerCase();
-  if (pendente && /.+@.+\..+/.test(pendente) && !lista.includes(pendente)) lista.push(pendente);
-  try { await FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: lista, coordenadora: $('#dCoord').value.trim() }, { merge: true }); r.close(); status('Lista salva ✓'); }
+  try { await FB.setDoc(FB.doc(db, 'pei', 'config'), { coordenadora: $('#dCoord').value.trim() }, { merge: true }); r.close(); status('Salvo ✓'); }
   catch(e){ r.error('Não consegui salvar (' + code(e) + ').'); }
 });
 

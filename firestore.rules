@@ -28,11 +28,10 @@ service cloud.firestore {
     }
 
     // ===================== PEI =====================
-    // Só entram os e-mails da lista em /pei/config (campo "professores"), com e-mail confirmado.
+    // Só entram os e-mails da lista em /pei/config (campo "professores"). Quem cria os logins é o administrador.
     function profPEI() {
       return logado() && request.auth.token.email != null && (
         admin() || (
-          request.auth.token.email_verified == true &&
           exists(/databases/$(database)/documents/pei/config) &&
           request.auth.token.email.lower() in get(/databases/$(database)/documents/pei/config).data.professores
         )
