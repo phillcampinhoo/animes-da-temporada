@@ -42,4 +42,5 @@ Fica em **https://animeseason.com.br/pei/** (pasta `pei/`). Usa o mesmo Firebase
   (adaptações, planejamento, habilidade adquirida), com o nome dele em "Docente"; a coordenadora vem da Folha 1.
 - **Turmas:** o administrador cria as turmas de cada ano (botão **Nova turma**); cada turma vira uma pasta com os seus alunos.
   A turma do aluno é escolhida ao criar o PEI e pode ser trocada na Folha 1.
+- **Salvar PDF:** os botões "Salvar PDF" geram o arquivo no próprio navegador e baixam no computador (no iPad, vão para o app Arquivos).
 - As regras do PEI estão no final de `firestore.rules` (cole o arquivo inteiro no Firebase).

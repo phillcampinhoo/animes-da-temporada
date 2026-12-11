@@ -129,6 +129,13 @@
   .plist li:last-child { border-bottom:none; }
   .plist button { background:none; border:none; color:#b3261e; font-size:18px; line-height:1; padding:2px 6px; }
 
+  body.capturing .noprint, body.capturing .lock { display:none !important; }
+  body.capturing .area:empty::before { content:"" !important; }
+  body.capturing ::placeholder { color:transparent; }
+  body.capturing [data-k] { background:transparent !important; }
+  body.capturing .frame { min-height:279mm; }
+  .busy { position:fixed; inset:0; background:rgba(255,255,255,.75); z-index:60; display:flex; align-items:center; justify-content:center; font-size:16px; color:#333; }
+
   @media (max-width:600px){ .top input[type=search]{ width:100%; order:9; } }
 
   @media print {
@@ -505,11 +512,11 @@ function renderPanel(){
   if (S.tab === 'f1') {
     p.innerHTML = `<div class="note">Esta folha é compartilhada: os dados do aluno e a coordenadora aparecem em todas as folhas de bimestre. Tudo é salvo sozinho. Os quadros crescem conforme você escreve; na impressão, o que passar continua em outra folha.</div>
       <div class="acts">
-        <button class="btn primary" id="pPrint">Imprimir folha 1</button>
+        <button class="btn primary" id="pPrint">Salvar PDF da folha 1</button>
         <button class="btn" id="pCopy">Copiar para outro ano</button>
         ${isAdmin ? '<button class="btn danger" id="pDel">Excluir este PEI</button>' : ''}
       </div>`;
-    $('#pPrint').onclick = () => printNow();
+    $('#pPrint').onclick = () => salvarPDF();
     $('#pCopy').onclick = copyYear;
     isAdmin && ($('#pDel').onclick = delAluno);
     return;
@@ -523,13 +530,13 @@ function renderPanel(){
     <div class="regs">${regs.map(r => `<button class="reg ${r.id === S.rid ? 'on' : ''}" data-r="${esc(r.id)}">${esc(r.docente || '(sem nome)')}<small>${esc(r.funcao || '')}${ehMeu(r) ? ' · sua' : ''}</small></button>`).join('')}</div>
     <div class="acts">
       ${mine ? '' : `<button class="btn primary" id="pNew">+ Fazer minha folha do ${b}º bimestre</button>`}
-      ${cur ? '<button class="btn" id="pPrint">Imprimir (folha 1 + esta)</button>' : ''}
+      ${cur ? '<button class="btn primary" id="pPrint">Salvar PDF (folha 1 + esta)</button>' : ''}
       ${cur && canEditReg(cur) ? '<button class="btn" id="pDocente">Mudar nome / função</button><button class="btn danger" id="pDelReg">Excluir esta folha</button>' : ''}
     </div>
     ${cur && !canEditReg(cur) ? '<div class="note" style="margin-top:8px">Esta folha é de outro professor: você pode ver e imprimir, mas não alterar.</div>' : ''}`;
   p.querySelectorAll('.reg').forEach(x => x.addEventListener('click', async () => { await flush(); S.rid = x.dataset.r; renderPanel(); openReg(S.rid); }));
   $('#pNew') && ($('#pNew').onclick = () => newReg(b));
-  $('#pPrint') && ($('#pPrint').onclick = () => printNow());
+  $('#pPrint') && ($('#pPrint').onclick = () => salvarPDF());
   $('#pDocente') && ($('#pDocente').onclick = editDocente);
   $('#pDelReg') && ($('#pDelReg').onclick = delReg);
 }
@@ -864,7 +871,88 @@ function dialog(title, body, okText, validate, danger, onOpen){
 }
 
 /* ---------- imprimir / tela pequena ---------- */
-async function printNow(){ await flush(); if (document.activeElement) document.activeElement.blur(); document.querySelectorAll('.page').forEach(p => p.style.zoom = ''); setTimeout(() => window.print(), 50); }
+/* ---------- salvar PDF no computador ---------- */
+function carregarScript(src){ return new Promise((ok, err) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }
+async function libsPDF(){
+  if (!window.html2canvas) await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  if (!window.jspdf) await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+}
+function trocarInputs(doc){
+  doc.querySelectorAll('#sheets input').forEach(inp => {
+    const d = doc.createElement('div'), cs = doc.defaultView.getComputedStyle(inp);
+    d.className = inp.className; d.setAttribute('style', inp.getAttribute('style') || '');
+    d.textContent = inp.value;
+    Object.assign(d.style, { display:'flex', alignItems: inp.closest('.date-row') ? 'flex-end' : 'center', whiteSpace:'nowrap', overflow:'hidden',
+      justifyContent: cs.textAlign === 'center' ? 'center' : 'flex-start', width: cs.width, height: cs.height, boxSizing:'border-box' });
+    if (inp.closest('.date-row')) d.style.borderBottom = '1px solid #222';
+    if (inp.closest('.title')) { d.style.display = 'inline-flex'; d.style.borderBottom = 'none'; d.style.width = 'auto'; }
+    inp.replaceWith(d);
+  });
+}
+async function salvarPDF(){
+  await flush();
+  if (document.activeElement) document.activeElement.blur();
+  const frames = [...document.querySelectorAll('#sheets .frame')];
+  if (!frames.length) return;
+  const busy = document.createElement('div'); busy.className = 'busy'; busy.textContent = 'Gerando o PDF…'; document.body.appendChild(busy);
+  try {
+    await libsPDF();
+    document.querySelectorAll('.page').forEach(p => p.style.zoom = '');
+    document.body.classList.add('capturing');
+    const pdf = new window.jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true });
+    const MX = 7, MY = 8, W = 210 - 2 * MX, H = 297 - 2 * MY;
+    let primeira = true;
+    for (const fr of frames) {
+      let proibidos = [];
+      const canvas = await window.html2canvas(fr, { scale: 2, backgroundColor:'#ffffff', logging:false, useCORS:true,
+        onclone: doc => {
+          doc.body.classList.add('capturing'); doc.querySelectorAll('.page').forEach(p => p.style.zoom = '');
+          trocarInputs(doc);
+          doc.querySelectorAll('#sheets [data-ph]').forEach(el => { el.removeAttribute('data-ph'); el.setAttribute('contenteditable', 'false'); });
+          const f2 = doc.querySelectorAll('#sheets .frame')[frames.indexOf(fr)], top = f2.getBoundingClientRect().top;
+          f2.querySelectorAll('.header, .title, .row, .lineq, .sec h2, .date-row, .sigs').forEach(el => {
+            const r = el.getBoundingClientRect(); proibidos.push([r.top - top - 2, r.bottom - top + 2]);
+          });
+        } });
+      const esc = canvas.width / fr.offsetWidth;                // px do canvas por px da tela
+      proibidos = proibidos.map(([a, b]) => [a * esc, b * esc]);
+      const pagPx = Math.floor(canvas.width * H / W);
+      const ctx = canvas.getContext('2d');
+      const linhaLimpa = y => {
+        if (proibidos.some(([a, b]) => y > a && y < b)) return false;
+        const d = ctx.getImageData(0, y, canvas.width, 1).data; let esc = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] < 200 || d[i+1] < 200 || d[i+2] < 200) esc++;
+        return esc < canvas.width * 0.012;                       // só as bordas verticais passam por aqui
+      };
+      let y = 0;
+      while (y < canvas.height - 2) {
+        let fim = Math.min(y + pagPx, canvas.height);
+        if (fim < canvas.height) {
+          const minimo = y + pagPx * 0.6;
+          let c = fim; while (c > minimo && !linhaLimpa(c)) c--;
+          if (c > minimo) fim = c;
+        }
+        const h = fim - y, part = document.createElement('canvas');
+        part.width = canvas.width; part.height = h;
+        const pc = part.getContext('2d'); pc.fillStyle = '#fff'; pc.fillRect(0, 0, part.width, h); pc.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        if (!primeira) pdf.addPage(); primeira = false;
+        pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MX, MY, W, h * W / canvas.width);
+        y = fim;
+      }
+    }
+    const limpa = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '_');
+    let nome = 'PEI_' + limpa(S.aluno.ano) + '_' + (limpa(S.aluno.estudante) || 'aluno');
+    nome += S.tab === 'f1' ? '_folha1' : '_' + S.reg.bimestre + 'bim_' + (limpa(S.reg.docente) || 'docente');
+    const blob = pdf.output('blob'), url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = nome + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    status('PDF salvo ✓');
+  } catch(e){
+    status('Não consegui gerar o PDF' + (e && e.type === 'error' ? ' (sem internet?)' : ''), true);
+  } finally {
+    document.body.classList.remove('capturing'); busy.remove(); zoomPages();
+  }
+}
 function zoomPages(){
   const w = 210 * 96 / 25.4 + 20;
   const z = Math.min(1, window.innerWidth / w);
