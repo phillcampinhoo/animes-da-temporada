@@ -88,27 +88,27 @@
   .title input { font:inherit; width:15mm; border:none; border-bottom:1px dotted #999; text-align:center; padding:0; background:transparent; color:inherit; }
   .row { display:flex; align-items:center; gap:2.5mm; margin-bottom:3mm; font-size:11pt; }
   .row .lbl { white-space:nowrap; }
-  .box-in { border:1px solid var(--line); height:8.5mm; padding:0 2mm; font:inherit; font-size:11pt; outline:none; background:transparent; color:var(--ink); border-radius:0; }
+  .box-in { border:none; border-bottom:1px dotted #b8b3a9; height:7.5mm; padding:0 1mm; font:inherit; font-size:11pt; outline:none; background:transparent; color:var(--ink); border-radius:0; }
   .grow { flex:1; } .w30 { width:30mm; } .w28 { width:28mm; }
-  .sexo { border:1px solid var(--line); height:8.5mm; display:flex; align-items:center; gap:2mm; padding:0 3mm; }
+  .sexo { height:7.5mm; display:flex; align-items:center; gap:2mm; padding:0 3mm; }
   .chk { display:inline-flex; align-items:center; gap:1.2mm; user-select:none; }
   .ed .chk { cursor:pointer; }
   .chk .sq { width:5.5mm; height:3.6mm; border:1px solid var(--line); border-radius:1.2mm; display:inline-flex; align-items:center; justify-content:center; font-size:8pt; font-weight:700; line-height:1; }
   .lineq { display:flex; align-items:baseline; gap:2mm; font-size:11pt; margin:1mm 0 3.2mm; }
   .line-in { flex:1; border:none; font:inherit; font-size:11pt; padding:1mm 1mm; outline:none; background:transparent; color:var(--ink); }
+  .ed .area[contenteditable=true]:hover, .ed div.line-in[contenteditable=true]:hover { background:#fafaf7; }
   div.line-in { min-height:6mm; white-space:pre-wrap; word-wrap:break-word; line-height:1.35; }
   .lineq { align-items:flex-start; } .lineq > span { padding-top:1mm; white-space:nowrap; }
-  .sec { border:1px solid var(--line); margin-bottom:4.5mm; display:flex; flex-direction:column; flex-shrink:0; }
-  .sec h2 { font-size:10.5pt; font-weight:700; margin:0; padding:1.4mm 2.5mm 0; text-transform:uppercase; line-height:1.25; }
-  .area { flex:1; padding:1.5mm 2.5mm 2mm; font-size:11pt; line-height:1.35; outline:none; white-space:pre-wrap; word-wrap:break-word; }
+  .sec { margin-bottom:4mm; display:flex; flex-direction:column; flex-shrink:0; }
+  .sec h2 { font-size:10.5pt; font-weight:700; margin:0; padding:0 0 .5mm; text-transform:uppercase; line-height:1.25; }
+  .area { min-height:14mm; padding:.5mm 0 1mm; font-size:11pt; line-height:1.35; outline:none; white-space:pre-wrap; word-wrap:break-word; }
   .ed .area[contenteditable=true]:empty::before { content:attr(data-ph); color:#a9a59c; }
   .date-row { font-size:11pt; margin:1.5mm 0 3mm; display:flex; align-items:baseline; gap:1.5mm; }
   .date-row input { border:none; border-bottom:1px solid var(--line); font:inherit; font-size:11pt; text-align:center; outline:none; background:transparent; padding:0 1mm; color:var(--ink); border-radius:0; }
-  .sigs { border:1px solid var(--line); display:flex; height:27mm; flex-shrink:0; }
+  .sigs { display:flex; height:22mm; flex-shrink:0; margin-top:6mm; }
   .date-row, .sigs { break-inside:avoid; page-break-inside:avoid; }
   .sec h2 { break-after:avoid; page-break-after:avoid; }
   .sig { flex:1; display:flex; flex-direction:column; align-items:center; padding-top:8mm; }
-  .sig + .sig { border-left:1px solid var(--line); }
   .sig .ln { width:72%; border-top:1.3px solid var(--line); }
   .sig-name { width:80%; border:none; text-align:center; font:inherit; font-size:11pt; font-weight:700; padding:1.2mm 0 .6mm; outline:none; background:transparent; color:var(--ink); }
   .sig .role { font-size:11pt; }
@@ -134,13 +134,9 @@
   body.capturing ::placeholder { color:transparent; }
   body.capturing [data-k] { background:transparent !important; }
   body.capturing .frame { min-height:0; border:none; padding:0; }
-  body.capturing .sec { border:none; margin-bottom:3mm; min-height:0 !important; flex:none !important; }
-  body.capturing .sec h2 { padding:0 0 .5mm; }
-  body.capturing .area { flex:none; min-height:6mm; padding:.5mm 0 0; }
-  body.capturing .box-in, body.capturing .sexo, body.capturing .sigs { border:none; }
-  body.capturing .box-in { padding:0 1mm; }
-  body.capturing .sig + .sig { border-left:none; }
-  body.capturing .sigs { margin-top:6mm; }
+  body.capturing .sec { margin-bottom:3mm; }
+  body.capturing .area { min-height:6mm; padding:.5mm 0 0; }
+  body.capturing .box-in { border-bottom:none; }
   .busy { position:fixed; inset:0; background:rgba(255,255,255,.75); z-index:60; display:flex; align-items:center; justify-content:center; font-size:16px; color:#333; }
 
   @media (max-width:600px){ .top input[type=search]{ width:100%; order:9; } }
@@ -517,7 +513,7 @@ function canEditReg(r){ return r && (ehMeu(r) || isAdmin); }
 function renderPanel(){
   const p = $('#panel');
   if (S.tab === 'f1') {
-    p.innerHTML = `<div class="note">Esta folha é compartilhada: os dados do aluno e a coordenadora aparecem em todas as folhas de bimestre. Tudo é salvo sozinho. Os quadros crescem conforme você escreve; na impressão, o que passar continua em outra folha.</div>
+    p.innerHTML = `<div class="note">Esta folha é compartilhada: os dados do aluno aparecem junto com todas as folhas de bimestre. Tudo é salvo sozinho, e cada parte cresce conforme você escreve.</div>
       <div class="acts">
         <button class="btn primary" id="pPrint">Salvar PDF da folha 1</button>
         <button class="btn" id="pCopy">Copiar para outro ano</button>
@@ -577,24 +573,23 @@ function page1(ed){
     <div class="lineq"><span>Laudo Médico:</span><div class="line-in" data-doc="a" data-k="laudo" contenteditable="${ed}"></div></div>
     <div class="lineq"><span>Responsáveis Legais:</span><div class="line-in" data-doc="a" data-k="responsaveis" contenteditable="${ed}"></div></div>
     <div class="lineq"><span>Telefones para contato:</span><div class="line-in" data-doc="a" data-k="telefones" contenteditable="${ed}"></div></div>
-    ${area('sensibilidade','a',0,'Apresenta sensibilidade a estímulos sensoriais intensos, como ruídos altos e luzes fortes? Quais?',ed,'min-height:39mm')}
-    ${area('saude','a',0,'Informações referentes à saúde:',ed,'min-height:29mm')}
-    ${area('conhecimentos','a',0,'Conhecimentos, habilidades e potencialidades:',ed,'min-height:42mm')}
-    ${area('limitacoes','a',0,'Limitações:',ed,'flex:1;min-height:40mm;margin-bottom:0')}
-    ${ed ? `<div class="lineq noprint" style="margin:3mm 0 0;border-top:1px dashed #bbb;padding-top:2mm"><span>Coordenadora Pedagógica (sai em todas as folhas):</span><input class="line-in" data-doc="a" data-k="coordenadora" placeholder="Nome da coordenadora" style="font-weight:700"></div>` : ''}
+    ${area('sensibilidade','a',0,'Apresenta sensibilidade a estímulos sensoriais intensos, como ruídos altos e luzes fortes? Quais?',ed,'')}
+    ${area('saude','a',0,'Informações referentes à saúde:',ed,'')}
+    ${area('conhecimentos','a',0,'Conhecimentos, habilidades e potencialidades:',ed,'')}
+    ${area('limitacoes','a',0,'Limitações:',ed,'')}
   </div></div>`;
 }
 function page2(ed, b){
   const ro = ed ? '' : 'readonly';
   return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
-    ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'min-height:55mm')}
-    ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'min-height:104mm')}
-    ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'flex:1;min-height:50mm')}
+    ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'')}
+    ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'')}
+    ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'')}
     <div class="date-row"><span>Nipoã,</span><input data-doc="r" data-k="dia" style="width:10mm" maxlength="2" inputmode="numeric" ${ro}><span>de</span><input data-doc="r" data-k="mes" style="width:48mm" list="meses" ${ro}><span>de <span data-doc="a" data-k="ano" data-txt="1"></span>.</span></div>
     <datalist id="meses">${MESES.map(m => `<option>${m}</option>`).join('')}</datalist>
     <div class="sigs">
       <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="r" data-k="docente" ${ro} placeholder="Nome do(a) docente"><div class="role">Docente</div></div>
-      <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="a" data-k="coordenadora" readonly title="Muda na Folha 1"><div class="role">Coordenadora Pedagógica</div></div>
+      <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="a" data-k="coordenadora" ${ro} placeholder="Nome da coordenadora"><div class="role">Coordenadora Pedagógica</div></div>
     </div>
   </div></div>`;
 }
@@ -682,7 +677,7 @@ async function newReg(b){
     <label>Seu nome (como vai sair em “Docente”)</label><input id="dDoc" value="${esc(perfil.nome || '')}" autocomplete="name">
     <label>Sua função</label><select id="dFun">${FUNCOES.map(f => `<option ${f === perfil.funcao ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
     <label>Começar com o texto de</label><select id="dBase"><option value="">Folha em branco</option>${outros.map(o => `<option value="${esc(o.id)}">${o.bimestre}º bim · ${esc(o.docente || '(sem nome)')}</option>`).join('')}</select>
-    <div class="note" style="margin-top:8px">A coordenadora e os dados do aluno vêm da Folha 1.</div>`, 'Criar folha', () => $('#dDoc').value.trim() ? '' : 'Digite seu nome.');
+    <div class="note" style="margin-top:8px">Os dados do aluno vêm da Folha 1 e o nome da coordenadora já vem preenchido na assinatura.</div>`, 'Criar folha', () => $('#dDoc').value.trim() ? '' : 'Digite seu nome.');
   if (!r) return;
   const nome = $('#dDoc').value.trim(), funcao = $('#dFun').value, base = $('#dBase').value;
   let txt = { adaptacoes: '', planejamento: '', habilidade: '' };
