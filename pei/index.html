@@ -140,16 +140,16 @@
 <div class="auth" id="vLogin" hidden>
   <div class="card">
     <h1>PEI – EMEF "Dr. Sidney Scaff"</h1>
-    <p id="lMsg">Entre com o seu e-mail e senha de professor.</p>
+    <p id="lMsg">Entre com o seu usuário e senha.</p>
     <form id="fLogin">
-      <label for="lMail">E-mail</label>
-      <input id="lMail" type="email" autocomplete="username" required>
+      <label for="lMail">Usuário</label>
+      <input id="lMail" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required>
       <label for="lPass">Senha</label>
       <input id="lPass" type="password" autocomplete="current-password" required minlength="6">
       <button class="btn primary full" id="lBtn" type="submit">Entrar</button>
       <div class="err" id="lErr"></div>
     </form>
-    <p style="margin:14px 0 0;font-size:13px">Não tem login ou esqueceu a senha? Fale com o administrador.</p>
+    <p style="margin:14px 0 0;font-size:13px">Não tem usuário ou esqueceu a senha? Fale com o administrador.</p>
   </div>
 </div>
 
@@ -199,6 +199,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const FUNCOES = ['Professor(a) da sala','Professor(a) do AEE / Educação Especial','Educação Física','Arte','Inglês','Outro'];
 const ANO_ATUAL = new Date().getFullYear();
+// Login por nome: o Firebase exige e-mail, então "Carla Dias" vira carla.dias@pei.animeseason.com.br (endereço só interno).
+const DOM_LOGIN = '@pei.animeseason.com.br';
+function paraEmail(s){
+  s = String(s || '').trim();
+  if (s.includes('@')) return s.toLowerCase();
+  const u = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '').replace(/\.{2,}/g, '.').replace(/^[.]+|[.]+$/g, '');
+  return u ? u + DOM_LOGIN : '';
+}
+const nomeLogin = m => String(m || '').endsWith(DOM_LOGIN) ? m.slice(0, -DOM_LOGIN.length) : (m || '');
 
 let FB, auth, db, me = null, isAdmin = false, perfil = {};
 const S = { ano: ANO_ATUAL, alunos: [], aid: null, aluno: null, regs: {}, tab: 'f1', rid: null, reg: null };
@@ -239,14 +248,16 @@ function show(id){ ['vLogin','vGate','vApp'].forEach(v => $('#'+v).hidden = v !=
 function showLogin(){ show('vLogin'); $('#lErr').textContent = ''; }
 $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault();
-  const m = $('#lMail').value.trim(), p = $('#lPass').value;
-  $('#lErr').textContent = ''; $('#lBtn').disabled = true;
+  const m = paraEmail($('#lMail').value), p = $('#lPass').value;
+  $('#lErr').textContent = '';
+  if (!m) { $('#lErr').textContent = 'Digite seu usuário.'; return; }
+  $('#lBtn').disabled = true;
   try { await FB.signInWithEmailAndPassword(auth, m, p); $('#lPass').value = ''; }
   catch(err){
     const c = code(err);
     $('#lErr').textContent =
-      c.includes('invalid-email') ? 'E-mail inválido.' :
-      c.includes('invalid') || c.includes('wrong') || c.includes('not-found') ? 'E-mail ou senha incorretos.' :
+      c.includes('invalid-email') ? 'Usuário inválido.' :
+      c.includes('invalid') || c.includes('wrong') || c.includes('not-found') ? 'Usuário ou senha incorretos.' :
       c.includes('too-many') ? 'Muitas tentativas. Espere alguns minutos.' :
       c.includes('network') ? 'Sem internet.' : 'Não foi possível entrar.';
   }
@@ -259,7 +270,7 @@ function gate(title, text, acts){
   acts.forEach(([t, fn, cls]) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.onclick = fn; box.appendChild(b); });
 }
 function showBlocked(){
-  gate('Acesso ainda não liberado', `O e-mail ${me.email} ainda não está na lista de professores do PEI. Peça para o administrador cadastrar você e depois toque em "Tentar de novo".`, [
+  gate('Acesso ainda não liberado', `O usuário ${nomeLogin(me.email)} ainda não está na lista de professores do PEI. Peça para o administrador cadastrar você e depois toque em "Tentar de novo".`, [
     ['Tentar de novo', () => onUser(auth.currentUser), 'primary'], ['Sair', () => FB.signOut(auth)]
   ]);
 }
@@ -268,7 +279,7 @@ function showBlocked(){
 function stopAll(){ [unsubList, unsubAluno, unsubRegs, unsubReg].forEach(f => f && f()); unsubList = unsubAluno = unsubRegs = unsubReg = null; }
 function showApp(){
   show('vApp');
-  $('#who').textContent = perfil.nome ? perfil.nome : me.email;
+  $('#who').textContent = perfil.nome ? perfil.nome : nomeLogin(me.email);
   $('#bAdmin').hidden = !isAdmin;
   if (!isAdmin && S.ano === 'todos') S.ano = ANO_ATUAL;
   fillAnos(); openList();
@@ -648,8 +659,9 @@ $('#bAdmin').addEventListener('click', async () => {
   let lista = [...(cfg.professores || [])];
   const salvarLista = () => FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: lista }, { merge: true });
   const r = await dialog('Professores do PEI', `
-    <p class="note">Cadastre aqui o login de cada professor. Só quem está nesta lista entra no PEI. Passe o e-mail e a senha para o professor.</p>
-    <label>E-mail do professor</label><input id="dMail" type="email" autocomplete="off" placeholder="professor@email.com">
+    <p class="note">Cadastre aqui o usuário e a senha de cada professor. Só quem está nesta lista entra no PEI. O usuário pode ser um nome (ex.: carla ou Carla Dias) ou um e-mail.</p>
+    <label>Usuário do professor</label><input id="dMail" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: carla.dias">
+    <div class="note" id="dPrev" style="margin-top:4px"></div>
     <label>Senha (mínimo 6 caracteres)</label><input id="dPass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="dAdd" type="button">Cadastrar professor</button><button class="btn" id="dForce" type="button" hidden>Incluir mesmo assim</button></div>
     <div class="err" id="dMsg"></div>
@@ -658,10 +670,10 @@ $('#bAdmin').addEventListener('click', async () => {
       const msg = (t, ok) => { const m = card.querySelector('#dMsg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
       const paint = () => {
         const ul = card.querySelector('#dList');
-        ul.innerHTML = lista.length ? lista.map((m, i) => `<li><span>${esc(m)}</span><button type="button" data-i="${i}" title="Tirar o acesso">×</button></li>`).join('') : '<li><span class="note">Nenhum professor cadastrado.</span></li>';
+        ul.innerHTML = lista.length ? lista.map((m, i) => `<li><span>${esc(nomeLogin(m))}</span><button type="button" data-i="${i}" title="Tirar o acesso">×</button></li>`).join('') : '<li><span class="note">Nenhum professor cadastrado.</span></li>';
         ul.querySelectorAll('button').forEach(b => b.onclick = async () => {
           const m = lista[+b.dataset.i]; lista.splice(+b.dataset.i, 1); paint();
-          try { await salvarLista(); msg(m + ' não entra mais no PEI.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
+          try { await salvarLista(); msg(nomeLogin(m) + ' não entra mais no PEI.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
         });
       };
       const incluir = async m => {
@@ -670,9 +682,9 @@ $('#bAdmin').addEventListener('click', async () => {
         card.querySelector('#dMail').value = ''; card.querySelector('#dPass').value = ''; card.querySelector('#dForce').hidden = true;
       };
       card.querySelector('#dAdd').onclick = async () => {
-        const m = card.querySelector('#dMail').value.trim().toLowerCase(), p = card.querySelector('#dPass').value;
+        const m = paraEmail(card.querySelector('#dMail').value), p = card.querySelector('#dPass').value;
         card.querySelector('#dForce').hidden = true;
-        if (!/.+@.+\..+/.test(m)) return msg('Digite um e-mail válido.');
+        if (!/.+@.+\..+/.test(m)) return msg('Digite um usuário válido (letras e números).');
         if (p.length < 6) return msg('A senha precisa ter pelo menos 6 caracteres.');
         const btn = card.querySelector('#dAdd'); btn.disabled = true; msg('Cadastrando…', true);
         try {
@@ -680,18 +692,23 @@ $('#bAdmin').addEventListener('click', async () => {
           await FB.createUserWithEmailAndPassword(a2, m, p);
           await FB.signOut(a2);
           await incluir(m);
-          msg('Pronto! ' + m + ' já pode entrar com a senha que você escolheu.', true);
+          msg('Pronto! Usuário "' + nomeLogin(m) + '" já pode entrar com a senha que você escolheu.', true);
         } catch(e){
           const c = code(e);
-          if (c.includes('email-already')) { msg('Esse e-mail já tem login (a senha continua a que foi criada antes). Se você confia que é do professor, toque em "Incluir mesmo assim".'); card.querySelector('#dForce').hidden = false; }
-          else msg(c.includes('invalid-email') ? 'E-mail inválido.' : c.includes('weak') ? 'Senha fraca: use pelo menos 6 caracteres.' : c.includes('network') ? 'Sem internet.' : 'Não consegui cadastrar (' + c + ').');
+          if (c.includes('email-already')) { msg('Esse usuário já existe (a senha continua a que foi criada antes). Se você confia que é do professor, toque em "Incluir mesmo assim"; senão, escolha outro nome.'); card.querySelector('#dForce').hidden = false; }
+          else msg(c.includes('invalid-email') ? 'Usuário inválido.' : c.includes('weak') ? 'Senha fraca: use pelo menos 6 caracteres.' : c.includes('network') ? 'Sem internet.' : 'Não consegui cadastrar (' + c + ').');
         }
         btn.disabled = false;
       };
       card.querySelector('#dForce').onclick = async () => {
-        const m = card.querySelector('#dMail').value.trim().toLowerCase();
-        try { await incluir(m); msg(m + ' incluído na lista.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
+        const m = paraEmail(card.querySelector('#dMail').value);
+        if (!m) return;
+        try { await incluir(m); msg(nomeLogin(m) + ' incluído na lista.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
       };
+      card.querySelector('#dMail').addEventListener('input', () => {
+        const m = paraEmail(card.querySelector('#dMail').value), v = card.querySelector('#dMail').value.trim();
+        card.querySelector('#dPrev').textContent = m && !v.includes('@') && nomeLogin(m) !== v ? 'O professor vai entrar com: ' + nomeLogin(m) : '';
+      });
       ['#dMail','#dPass'].forEach(s => card.querySelector(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); card.querySelector('#dAdd').click(); } }));
       paint();
     });

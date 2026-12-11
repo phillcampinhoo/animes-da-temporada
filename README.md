@@ -33,8 +33,10 @@ e mover os dados.
 
 ## PEI (Plano Educacional Individualizado)
 Fica em **https://animeseason.com.br/pei/** (pasta `pei/`). Usa o mesmo Firebase, em coleções separadas (`pei`, `pei_alunos`, `pei_prof`).
-- **Administrador** (o mesmo e-mail da chamada): botão **Professores** cadastra o e-mail e a senha de cada professor, tira o acesso e define a coordenadora padrão. O administrador vê, edita e imprime todos os PEIs e todas as folhas (opção "Todos os anos" na lista) e é o único que exclui.
-- **Professor:** entra com o e-mail e a senha que o administrador passou. Não há cadastro nem "esqueci a senha" no site.
+- **Administrador** (o mesmo e-mail da chamada): botão **Professores** cadastra o usuário (um nome, como `carla.dias`, ou um e-mail) e a senha de cada professor, tira o acesso e define a coordenadora padrão. O administrador vê, edita e imprime todos os PEIs e todas as folhas (opção "Todos os anos" na lista) e é o único que exclui.
+- **Professor:** entra com o usuário e a senha que o administrador passou. Não há cadastro nem "esqueci a senha" no site.
+  Por baixo, um usuário sem @ vira o e-mail interno `usuario@pei.animeseason.com.br` no Firebase (nenhum e-mail é enviado).
+  Senha esquecida: apague o usuário em Firebase → Authentication → Usuários e cadastre de novo no PEI.
 - **Folha 1** (dados do aluno, ano letivo e coordenadora) é compartilhada. Cada professor faz a **sua folha** em cada bimestre
   (adaptações, planejamento, habilidade adquirida), com o nome dele em "Docente"; a coordenadora vem da Folha 1.
 - As regras do PEI estão no final de `firestore.rules` (cole o arquivo inteiro no Firebase).
