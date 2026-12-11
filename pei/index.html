@@ -93,6 +93,9 @@
   .sexo { height:7.5mm; display:flex; align-items:center; gap:2mm; padding:0 3mm; }
   .chk { display:inline-flex; align-items:center; gap:1.2mm; user-select:none; }
   .ed .chk { cursor:pointer; }
+  .chk .sq.on { color:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .chk[data-v=F] .sq.on { background:#f06292; border-color:#d81b60; }
+  .chk[data-v=M] .sq.on { background:#42a5f5; border-color:#1e88e5; }
   .chk .sq { width:5.5mm; height:3.6mm; border:1px solid var(--line); border-radius:1.2mm; display:inline-flex; align-items:center; justify-content:center; font-size:8pt; font-weight:700; line-height:1; }
   .lineq { display:flex; align-items:baseline; gap:2mm; font-size:11pt; margin:1mm 0 3.2mm; }
   .line-in { flex:1; border:none; font:inherit; font-size:11pt; padding:1mm 1mm; outline:none; background:transparent; color:var(--ink); }
@@ -620,7 +623,7 @@ function renderSheets(){
   }
   requestAnimationFrame(() => { sh.querySelectorAll('.area').forEach(fit); zoomPages(); });
 }
-function paintSexo(sx, v){ sx.querySelectorAll('.chk').forEach(c => c.querySelector('.sq').textContent = c.dataset.v === v ? 'X' : ''); }
+function paintSexo(sx, v){ sx.querySelectorAll('.chk').forEach(c => { const on = c.dataset.v === v; const q = c.querySelector('.sq'); q.textContent = on ? 'X' : ''; q.classList.toggle('on', on); }); }
 function setVal(f, v){
   v = v == null ? '' : String(v);
   if (f.dataset.txt) f.textContent = v; else if (f.tagName !== 'INPUT') { if (f.innerText !== v) f.innerText = v; } else if (f.value !== v) f.value = v;
