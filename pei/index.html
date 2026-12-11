@@ -133,7 +133,7 @@
   .plist li:last-child { border-bottom:none; }
   .plist button { background:none; border:none; color:#b3261e; font-size:18px; line-height:1; padding:2px 6px; }
 
-  body.capturing .noprint, body.capturing .lock { display:none !important; }
+  body.capturing .noprint, body.capturing .lock, body.capturing .pdfoculto { display:none !important; }
   body.capturing .area:empty::before { content:"" !important; }
   body.capturing ::placeholder { color:transparent; }
   body.capturing [data-k] { background:transparent !important; }
@@ -1013,6 +1013,16 @@ function trocarInputs(doc){
 async function salvarPDF(){
   await flush();
   if (document.activeElement) document.activeElement.blur();
+  // PDF de bimestre: junta a primeira página (dados do aluno) antes da folha do professor.
+  const sh = $('#sheets'); let extra = null;
+  if (S.tab !== 'dados' && S.reg && S.aluno) {
+    const box = document.createElement('div'); box.innerHTML = page1(false); extra = box.firstElementChild;
+    extra.querySelectorAll('[data-k]').forEach(f => setVal(f, S.aluno[f.dataset.k]));
+    const sx = extra.querySelector('[data-sexo]'); sx && paintSexo(sx, S.aluno.sexo);
+    extra.querySelectorAll('[contenteditable]').forEach(f => f.setAttribute('contenteditable', 'false'));
+    sh.prepend(extra);
+    sh.querySelectorAll('.page:not(:first-child) .header, .page:not(:first-child) .row').forEach(el => el.classList.add('pdfoculto'));
+  }
   const frames = [...document.querySelectorAll('#sheets .frame')];
   if (!frames.length) return;
   const busy = document.createElement('div'); busy.className = 'busy'; busy.textContent = 'Gerando o PDF…'; document.body.appendChild(busy);
@@ -1073,6 +1083,7 @@ async function salvarPDF(){
   } catch(e){
     status('Não consegui gerar o PDF' + (e && e.type === 'error' ? ' (sem internet?)' : ''), true);
   } finally {
+    if (extra) { extra.remove(); sh.querySelectorAll('.pdfoculto').forEach(el => el.classList.remove('pdfoculto')); }
     document.body.classList.remove('capturing'); busy.remove(); zoomPages();
   }
 }
