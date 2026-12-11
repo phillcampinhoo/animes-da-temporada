@@ -694,6 +694,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 /* ---------- ações ---------- */
 async function newReg(b){
   const outros = Object.values(S.regs).sort((x, y) => x.bimestre - y.bimestre || (x.docente || '').localeCompare(y.docente || '', 'pt'));
+  const anterior = outros.filter(o => ehMeu(o) && o.bimestre < b).sort((x, y) => y.bimestre - x.bimestre)[0];   // minha folha do bimestre anterior
   const fixa = await minhaFuncao();
   const funHtml = fixa && !isAdmin
     ? `<label>Sua função</label><div style="padding:9px 0;font-weight:700">${esc(fixa)}</div>`
@@ -702,7 +703,7 @@ async function newReg(b){
   const r = await dialog(`Minha folha do ${b}º bimestre`, `
     <label>Seu nome (como vai sair em “Docente”)</label><input id="dDoc" value="${esc(perfil.nome || '')}" autocomplete="name">
     ${funHtml}
-    <label>Como quer começar?</label><select id="dBase"><option value="">Criar uma folha nova (em branco)</option>${outros.map(o => `<option value="${esc(o.id)}">Alterar a folha de ${esc(o.docente || '(sem nome)')}${o.funcao ? ' (' + esc(o.funcao) + ')' : ''} · ${o.bimestre}º bim</option>`).join('')}</select>
+    <label>Como quer começar?</label><select id="dBase"><option value="">Criar uma folha nova (em branco)</option>${outros.map(o => o === anterior ? `<option value="${esc(o.id)}" selected>Continuar da minha folha do ${o.bimestre}º bimestre</option>` : `<option value="${esc(o.id)}">Alterar a folha de ${esc(o.docente || '(sem nome)')}${o.funcao ? ' (' + esc(o.funcao) + ')' : ''} · ${o.bimestre}º bim</option>`).join('')}</select>
     <div class="note" style="margin-top:8px">Se escolher uma folha pronta, o texto dela vem copiado para a sua folha e você altera o que quiser. A folha original não muda. Em “Docente” sai o seu nome e a coordenadora já vem preenchida.</div>`, 'Criar folha', () => $('#dDoc').value.trim() ? '' : 'Digite seu nome.');
   if (!r) return;
   const nome = $('#dDoc').value.trim(), funcao = $('#dFun') ? $('#dFun').value : fixa, base = $('#dBase').value;
