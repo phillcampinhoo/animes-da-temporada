@@ -640,10 +640,10 @@ function page1(ed){
   return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
     <div class="header"><img src="cabecalho.jpg" alt="Prefeitura Municipal de Nipoã – EMEF Dr. Sidney Scaff"></div>
     <div class="title">PLANO EDUCACIONAL INDIVIDUALIZADO – ANO LETIVO DE ${ed ? '<input data-doc="a" data-k="ano" inputmode="numeric" maxlength="4">' : '<span data-doc="a" data-k="ano" data-txt="1"></span>'}</div>
-    <div class="row"><span class="lbl">Estudante</span><input class="box-in grow" data-doc="a" data-k="estudante" ${ro}></div>
+    <div class="row"><span class="lbl">Estudante:</span><input class="box-in grow" data-doc="a" data-k="estudante" ${ro}></div>
     <div class="row">
-      <span class="lbl">Data Nascimento</span><input class="box-in w30" data-doc="a" data-k="nascimento" ${ro} placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric">
-      <span class="lbl" style="margin-left:1mm">Turma</span><input class="box-in w28" data-doc="a" data-k="turma" ${ro} list="turmasDL"><datalist id="turmasDL">${S.aluno ? turmasDoAno(S.aluno.ano).map(n => `<option>${esc(n)}</option>`).join('') : ''}</datalist>
+      <span class="lbl">Data Nascimento:</span><input class="box-in w30" data-doc="a" data-k="nascimento" ${ro} placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric">
+      <span class="lbl" style="margin-left:1mm">Turma:</span><input class="box-in w28" data-doc="a" data-k="turma" ${ro} list="turmasDL"><datalist id="turmasDL">${S.aluno ? turmasDoAno(S.aluno.ano).map(n => `<option>${esc(n)}</option>`).join('') : ''}</datalist>
       <span class="lbl" style="margin-left:3mm">Sexo</span>
       <div class="sexo" data-sexo><span class="chk" data-v="F"><span class="sq"></span>F</span><span class="chk" data-v="M"><span class="sq"></span>M</span></div>
     </div>
@@ -662,8 +662,8 @@ function page2(ed, b){
   return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
     <div class="header"><img src="cabecalho.jpg" alt="Prefeitura Municipal de Nipoã – EMEF Dr. Sidney Scaff"></div>
     <div class="title">PLANO EDUCACIONAL INDIVIDUALIZADO – ${b}º BIMESTRE DE <span data-doc="a" data-k="ano" data-txt="1"></span></div>
-    <div class="row"><span class="lbl">Estudante</span><span class="box-in grow idf" data-doc="a" data-k="estudante" data-txt="1"></span>
-      <span class="lbl" style="margin-left:1mm">Turma</span><span class="box-in w28 idf" data-doc="a" data-k="turma" data-txt="1"></span></div>
+    <div class="row"><span class="lbl">Estudante:</span><span class="box-in grow idf" data-doc="a" data-k="estudante" data-txt="1"></span>
+      <span class="lbl" style="margin-left:1mm">Turma:</span><span class="box-in w28 idf" data-doc="a" data-k="turma" data-txt="1"></span></div>
     ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'')}
     ${ehEspecialista(S.reg) ? area('adaptacoesAula','r',0,'Adaptações feitas para o estudante nas aulas do professor especialista:',ed,'') : ''}
     ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'')}
