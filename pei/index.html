@@ -609,7 +609,7 @@ function page2(ed, b){
     ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'')}
     ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'')}
     ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'')}
-    <div class="date-row"><span>Nipoã,</span><input data-doc="r" data-k="dia" style="width:10mm" maxlength="2" inputmode="numeric" ${ro}><span>de</span><input data-doc="r" data-k="mes" style="width:48mm" list="meses" ${ro}><span>de <span data-doc="a" data-k="ano" data-txt="1"></span>.</span></div>
+    <div class="date-row"><span>Nipoã-SP,</span><input data-doc="r" data-k="dia" style="width:10mm" maxlength="2" inputmode="numeric" ${ro}><span>de</span><input data-doc="r" data-k="mes" style="width:48mm" list="meses" ${ro}><span>de <span data-doc="a" data-k="ano" data-txt="1"></span>.</span></div>
     <datalist id="meses">${MESES.map(m => `<option>${m}</option>`).join('')}</datalist>
     <div class="sigs">
       <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="r" data-k="docente" ${ro} placeholder="Nome do(a) docente"><div class="role">Docente</div></div>
