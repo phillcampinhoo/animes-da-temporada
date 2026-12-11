@@ -56,6 +56,15 @@
   .chip { font-size:12px; padding:3px 8px; border-radius:20px; background:#efede8; color:#8a857b; white-space:nowrap; }
   .chip.on { background:#dfeafa; color:#1f5fae; font-weight:700; }
 
+  .pastas { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; }
+  .pasta { background:#fff; border:1px solid #dcd8d0; border-radius:12px; padding:14px; text-align:left; display:flex; flex-direction:column; gap:6px; }
+  .pasta:hover { border-color:#b9b4a9; }
+  .pasta .ic { height:32px; display:flex; align-items:center; }
+  .pasta .pn { font-weight:700; font-size:15px; }
+  .pasta .pc { font-size:12px; color:var(--muted); }
+  .pasta.nova { border-style:dashed; background:transparent; color:var(--accent); }
+  .pasta.nova .ic { font-size:28px; font-weight:300; }
+
   /* ---------- tela do aluno ---------- */
   .tabs { display:flex; gap:4px; flex-wrap:wrap; padding:10px 14px 0; max-width:960px; margin:0 auto; }
   .tab { border:1px solid #cfcbc2; background:#f4f2ee; padding:8px 14px; border-radius:9px 9px 0 0; font-size:14px; color:#444; }
@@ -200,18 +209,18 @@ const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','ag
 const FUNCOES = ['Professor(a) da sala','Professor(a) do AEE / Educação Especial','Educação Física','Arte','Inglês','Outro'];
 const ANO_ATUAL = new Date().getFullYear();
 // Login por nome: o Firebase exige e-mail, então "Carla Dias" vira carla.dias@pei.animeseason.com.br (endereço só interno).
+// Quando o administrador troca a senha, cria-se carla.dias+xxxx@... e /pei_logins/carla.dias aponta para o login novo.
 const DOM_LOGIN = '@pei.animeseason.com.br';
-function paraEmail(s){
-  s = String(s || '').trim();
-  if (s.includes('@')) return s.toLowerCase();
-  const u = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '').replace(/\.{2,}/g, '.').replace(/^[.]+|[.]+$/g, '');
-  return u ? u + DOM_LOGIN : '';
-}
-const nomeLogin = m => String(m || '').endsWith(DOM_LOGIN) ? m.slice(0, -DOM_LOGIN.length) : (m || '');
+const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '').replace(/\.{2,}/g, '.').replace(/^[.]+|[.]+$/g, '');
+const chaveLogin = s => { s = String(s || '').trim(); return s.includes('@') ? s.toLowerCase() : slug(s); };
+const emailPadrao = k => k.includes('@') ? k : (k ? k + DOM_LOGIN : '');
+const ehInterno = m => String(m || '').toLowerCase().endsWith(DOM_LOGIN);
+const nomeLogin = m => ehInterno(m) ? String(m).slice(0, -DOM_LOGIN.length).split('+')[0] : (m || '');
+const normT = s => String(s || '').trim().replace(/\s+/g, ' ');
 
-let FB, auth, db, me = null, isAdmin = false, perfil = {};
-const S = { ano: ANO_ATUAL, alunos: [], aid: null, aluno: null, regs: {}, tab: 'f1', rid: null, reg: null };
-let unsubList = null, unsubAluno = null, unsubRegs = null, unsubReg = null;
+let FB, auth, db, me = null, isAdmin = false, perfil = {}, myKey = '';
+const S = { ano: ANO_ATUAL, alunos: [], turmas: [], pasta: null, aid: null, aluno: null, regs: {}, tab: 'f1', rid: null, reg: null };
+let unsubList = null, unsubTurmas = null, unsubAluno = null, unsubRegs = null, unsubReg = null;
 
 /* =================== conexão =================== */
 async function boot(){
@@ -231,6 +240,7 @@ async function onUser(u){
   me = u && !u.isAnonymous ? u : null;
   if (!me) return showLogin();
   isAdmin = (me.email || '').toLowerCase() === ADMIN;
+  myKey = ehInterno(me.email) ? nomeLogin(me.email) : '';
   try {
     const c = await FB.getDoc(FB.doc(db, 'pei', 'config'));
     if (!c.exists() && isAdmin) await FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: [], coordenadora: '' });
@@ -238,7 +248,7 @@ async function onUser(u){
     if (code(e).includes('permission')) return showBlocked();
     return gate('Sem conexão', 'Não consegui falar com o banco de dados. Verifique a internet.', [['Tentar de novo', () => onUser(auth.currentUser), 'primary'], ['Sair', () => FB.signOut(auth)]]);
   }
-  try { const p = await FB.getDoc(FB.doc(db, 'pei_prof', me.uid)); perfil = p.exists() ? p.data() : {}; } catch(e){ perfil = {}; }
+  try { const p = await FB.getDoc(FB.doc(db, 'pei_prof', myKey || me.uid)); perfil = p.exists() ? p.data() : {}; } catch(e){ perfil = {}; }
   showApp();
 }
 const code = e => (e && e.code) || '';
@@ -248,11 +258,15 @@ function show(id){ ['vLogin','vGate','vApp'].forEach(v => $('#'+v).hidden = v !=
 function showLogin(){ show('vLogin'); $('#lErr').textContent = ''; }
 $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault();
-  const m = paraEmail($('#lMail').value), p = $('#lPass').value;
+  const k = chaveLogin($('#lMail').value), p = $('#lPass').value;
   $('#lErr').textContent = '';
-  if (!m) { $('#lErr').textContent = 'Digite seu usuário.'; return; }
+  if (!k) { $('#lErr').textContent = 'Digite seu usuário.'; return; }
   $('#lBtn').disabled = true;
-  try { await FB.signInWithEmailAndPassword(auth, m, p); $('#lPass').value = ''; }
+  try {
+    let m = emailPadrao(k);
+    if (!k.includes('@')) { try { const d = await FB.getDoc(FB.doc(db, 'pei_logins', k)); if (d.exists() && d.data().email) m = d.data().email; } catch(_){} }
+    await FB.signInWithEmailAndPassword(auth, m, p); $('#lPass').value = '';
+  }
   catch(err){
     const c = code(err);
     $('#lErr').textContent =
@@ -276,12 +290,13 @@ function showBlocked(){
 }
 
 /* =================== app =================== */
-function stopAll(){ [unsubList, unsubAluno, unsubRegs, unsubReg].forEach(f => f && f()); unsubList = unsubAluno = unsubRegs = unsubReg = null; }
+function stopAll(){ [unsubList, unsubTurmas, unsubAluno, unsubRegs, unsubReg].forEach(f => f && f()); unsubList = unsubTurmas = unsubAluno = unsubRegs = unsubReg = null; }
 function showApp(){
   show('vApp');
   $('#who').textContent = perfil.nome ? perfil.nome : nomeLogin(me.email);
   $('#bAdmin').hidden = !isAdmin;
   if (!isAdmin && S.ano === 'todos') S.ano = ANO_ATUAL;
+  S.pasta = null; $('#q').value = '';
   fillAnos(); openList();
 }
 function fillAnos(){
@@ -298,65 +313,142 @@ $('#selAno').addEventListener('change', async e => {
     if (r) { const v = parseInt($('#dAno').value, 10); if (v > 2000 && v < 2200) S.ano = v; }
     r && r.close(); fillAnos();
   } else S.ano = e.target.value === 'todos' ? 'todos' : parseInt(e.target.value, 10);
-  listen();
+  S.pasta = null; listen();
 });
 $('#q').addEventListener('input', renderList);
 $('#bSair').addEventListener('click', async () => { await flush(); FB.signOut(auth); });
-$('#bBack').addEventListener('click', async () => { await flush(); if (S.ano !== 'todos' && S.aluno && +S.aluno.ano && +S.aluno.ano !== S.ano) { S.ano = +S.aluno.ano; fillAnos(); } openList(); });
+$('#bBack').addEventListener('click', async () => {
+  await flush();
+  if (!S.aid) { S.pasta = null; openList(); return; }
+  if (S.ano !== 'todos' && S.aluno && +S.aluno.ano && +S.aluno.ano !== S.ano) { S.ano = +S.aluno.ano; fillAnos(); S.pasta = null; }
+  if (S.pasta && S.aluno) S.pasta = chavePasta(S.aluno.ano, S.aluno.turma);
+  openList();
+});
 
 let statusT;
 function status(t, bad){ const s = $('#status'); s.textContent = t; s.classList.toggle('bad', !!bad); clearTimeout(statusT); if (!bad && t.endsWith('✓')) statusT = setTimeout(() => s.textContent = '', 2500); }
 
-/* ---------- lista ---------- */
+/* ---------- lista (pastas por turma) ---------- */
+const chavePasta = (ano, turma) => (S.ano === 'todos' ? ano + '|' : '') + normT(turma).toLowerCase();
 function openList(){
   [unsubAluno, unsubRegs, unsubReg].forEach(f => f && f()); unsubAluno = unsubRegs = unsubReg = null;
   S.aid = null; S.aluno = null;
   $('#vAluno').hidden = true; $('#vList').hidden = false;
-  $('#bBack').hidden = true; $('#tTitle').textContent = 'PEI';
   ['#selAno','#q','#bNovo'].forEach(s => $(s).hidden = false);
   listen();
 }
 function listen(){
-  unsubList && unsubList();
+  unsubList && unsubList(); unsubTurmas && unsubTurmas();
   $('#vList').innerHTML = '<div class="empty">Carregando…</div>';
-  const col = FB.collection(db, 'pei_alunos');
+  const col = FB.collection(db, 'pei_alunos'), tcol = FB.collection(db, 'pei_turmas');
   const qy = S.ano === 'todos' ? col : FB.query(col, FB.where('ano', '==', S.ano));
+  const tq = S.ano === 'todos' ? tcol : FB.query(tcol, FB.where('ano', '==', S.ano));
   unsubList = FB.onSnapshot(qy, snap => {
-    S.alunos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (S.ano === 'todos' ? (+b.ano || 0) - (+a.ano || 0) : 0) || (a.estudante || '').localeCompare(b.estudante || '', 'pt'));
+    S.alunos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.estudante || '').localeCompare(b.estudante || '', 'pt'));
     renderList();
   }, e => { $('#vList').innerHTML = '<div class="empty">Não consegui carregar os alunos (' + esc(code(e) || 'erro') + ').</div>'; });
+  unsubTurmas = FB.onSnapshot(tq, snap => { S.turmas = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderList(); }, () => {});
+}
+function pastas(){
+  const m = new Map();
+  const add = (ano, nome, tid) => {
+    const k = chavePasta(ano, nome);
+    if (!m.has(k)) m.set(k, { k, ano, nome: normT(nome), tid: null, alunos: [] });
+    if (tid) m.get(k).tid = tid;
+    return m.get(k);
+  };
+  S.turmas.forEach(t => add(t.ano, t.nome, t.id));
+  S.alunos.forEach(a => add(a.ano, a.turma, null).alunos.push(a));
+  return [...m.values()].sort((x, y) => (S.ano === 'todos' ? (+y.ano || 0) - (+x.ano || 0) : 0) || (!x.nome) - (!y.nome) || x.nome.localeCompare(y.nome, 'pt', { numeric: true }));
+}
+const nomePasta = p => (S.ano === 'todos' ? p.ano + ' · ' : '') + (p.nome || 'Sem turma');
+function linhaAluno(a, mostraTurma){
+  const cnt = [0,0,0,0,0]; Object.values(a.resumo || {}).forEach(r => { if (r && r.b >= 1 && r.b <= 4) cnt[r.b]++; });
+  const chips = [1,2,3,4].map(b => `<span class="chip ${cnt[b] ? 'on' : ''}" title="${cnt[b]} folha(s) no ${b}º bimestre">${b}º bim${cnt[b] > 1 ? ' · ' + cnt[b] : ''}</span>`).join('');
+  const tm = mostraTurma ? (S.ano === 'todos' ? esc(a.ano) + ' · ' : '') + (a.turma ? 'Turma ' + esc(a.turma) : 'Sem turma') : '';
+  return `<button class="aitem" data-id="${esc(a.id)}"><span class="nm">${esc(a.estudante || '(sem nome)')}</span><span class="tm">${tm}</span><span class="chips">${chips}</span></button>`;
 }
 function renderList(){
   if (S.aid) return;
-  const q = $('#q').value.trim().toLowerCase();
-  const list = S.alunos.filter(a => !q || (a.estudante || '').toLowerCase().includes(q) || (a.turma || '').toLowerCase().includes(q));
-  const box = $('#vList');
-  if (!S.alunos.length) { box.innerHTML = `<div class="empty">Nenhum PEI ${S.ano === 'todos' ? 'cadastrado' : 'em ' + S.ano} ainda.<br>Toque em <b>+ Novo aluno</b> para começar.</div>`; return; }
-  if (!list.length) { box.innerHTML = '<div class="empty">Nenhum aluno encontrado.</div>'; return; }
-  box.innerHTML = '<div class="alist">' + list.map(a => {
-    const cnt = [0,0,0,0,0]; Object.values(a.resumo || {}).forEach(r => { if (r && r.b >= 1 && r.b <= 4) cnt[r.b]++; });
-    const chips = [1,2,3,4].map(b => `<span class="chip ${cnt[b] ? 'on' : ''}" title="${cnt[b]} folha(s) no ${b}º bimestre">${b}º bim${cnt[b] > 1 ? ' · ' + cnt[b] : ''}</span>`).join('');
-    return `<button class="aitem" data-id="${esc(a.id)}"><span class="nm">${esc(a.estudante || '(sem nome)')}</span><span class="tm">${S.ano === 'todos' ? esc(a.ano) + (a.turma ? ' · ' : '') : ''}${a.turma ? 'Turma ' + esc(a.turma) : ''}</span><span class="chips">${chips}</span></button>`;
-  }).join('') + '</div>';
+  const box = $('#vList'), q = $('#q').value.trim().toLowerCase();
+  const ps = pastas(), pasta = S.pasta ? ps.find(p => p.k === S.pasta) : null;
+  if (S.pasta && !pasta) S.pasta = null;
+  $('#bBack').hidden = !S.pasta; $('#bBack').textContent = '← Turmas';
+  $('#tTitle').textContent = pasta ? 'PEI · ' + nomePasta(pasta) : 'PEI';
+  $('#bNovo').textContent = pasta && pasta.nome ? '+ Novo aluno nesta turma' : '+ Novo aluno';
+  if (q) {
+    const list = S.alunos.filter(a => (a.estudante || '').toLowerCase().includes(q) || (a.turma || '').toLowerCase().includes(q));
+    box.innerHTML = list.length ? '<div class="alist">' + list.map(a => linhaAluno(a, true)).join('') + '</div>' : '<div class="empty">Nenhum aluno encontrado.</div>';
+  } else if (!pasta) {
+    const novo = isAdmin ? '<button class="pasta nova" id="lNovaT"><span class="ic">+</span><span class="pn">Nova turma</span></button>' : '';
+    box.innerHTML = ps.length || isAdmin
+      ? `<div class="pastas">${ps.map(p => `<button class="pasta" data-k="${esc(p.k)}"><span class="ic"><svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true"><path d="M2 6a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#e8b84a"/><path d="M2 11h36v16a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#f4cd68"/></svg></span><span class="pn">${esc(nomePasta(p))}</span><span class="pc">${p.alunos.length} aluno${p.alunos.length === 1 ? '' : 's'}</span></button>`).join('')}${novo}</div>
+         ${!ps.length ? `<div class="empty">Nenhuma turma em ${esc(S.ano)} ainda. Crie as turmas em <b>Nova turma</b>.</div>` : ''}`
+      : `<div class="empty">Nenhuma turma ${S.ano === 'todos' ? 'cadastrada' : 'em ' + esc(S.ano)} ainda.<br>Peça ao administrador para criar as turmas, ou toque em <b>+ Novo aluno</b>.</div>`;
+    box.querySelectorAll('.pasta[data-k]').forEach(b => b.addEventListener('click', () => { S.pasta = b.dataset.k; renderList(); }));
+    $('#lNovaT') && ($('#lNovaT').onclick = novaTurma);
+  } else {
+    const adm = isAdmin && pasta.nome ? `<div class="acts" style="margin:0 0 12px"><button class="btn" id="lRen">Renomear turma</button><button class="btn danger" id="lDelT">Excluir turma</button></div>` : '';
+    box.innerHTML = adm + (pasta.alunos.length ? '<div class="alist">' + pasta.alunos.map(a => linhaAluno(a, false)).join('') + '</div>'
+      : `<div class="empty">Nenhum aluno nesta turma ainda.<br>Toque em <b>${esc($('#bNovo').textContent)}</b>.</div>`);
+    $('#lRen') && ($('#lRen').onclick = () => renomearTurma(pasta));
+    $('#lDelT') && ($('#lDelT').onclick = () => excluirTurma(pasta));
+  }
   box.querySelectorAll('.aitem').forEach(b => b.addEventListener('click', () => openAluno(b.dataset.id, 'f1')));
+}
+function turmasDoAno(ano){ const s = new Set(); S.turmas.forEach(t => +t.ano === +ano && t.nome && s.add(normT(t.nome))); S.alunos.forEach(a => +a.ano === +ano && a.turma && s.add(normT(a.turma))); return [...s].sort((x, y) => x.localeCompare(y, 'pt', { numeric: true })); }
+
+async function novaTurma(){
+  const r = await dialog('Nova turma', `
+    <label>Nome da turma</label><input id="dT" autocomplete="off" placeholder="ex.: 4º ano A">
+    <label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano === 'todos' ? ANO_ATUAL : S.ano}">`, 'Criar',
+    () => normT($('#dT').value) ? '' : 'Digite o nome da turma.');
+  if (!r) return;
+  const nome = normT($('#dT').value), ano = parseInt($('#dAno').value, 10) || ANO_ATUAL;
+  if (S.turmas.some(t => +t.ano === ano && normT(t.nome).toLowerCase() === nome.toLowerCase())) return r.error('Essa turma já existe em ' + ano + '.');
+  try { await FB.addDoc(FB.collection(db, 'pei_turmas'), { nome, ano, criadoEm: FB.serverTimestamp() }); r.close(); status('Turma criada ✓'); }
+  catch(e){ r.error('Não consegui criar (' + code(e) + ').'); }
+}
+async function renomearTurma(p){
+  const r = await dialog('Renomear turma', `<label>Novo nome</label><input id="dT" value="${esc(p.nome)}">`, 'Salvar', () => normT($('#dT').value) ? '' : 'Digite o nome.');
+  if (!r) return;
+  const nome = normT($('#dT').value);
+  try {
+    if (p.tid) await FB.updateDoc(FB.doc(db, 'pei_turmas', p.tid), { nome });
+    else await FB.addDoc(FB.collection(db, 'pei_turmas'), { nome, ano: +p.ano, criadoEm: FB.serverTimestamp() });
+    for (const a of p.alunos) await FB.updateDoc(FB.doc(db, 'pei_alunos', a.id), { turma: nome, atualizadoEm: FB.serverTimestamp(), atualizadoPor: me.email });
+    S.pasta = chavePasta(p.ano, nome); r.close(); status('Turma renomeada ✓');
+  } catch(e){ r.error('Não consegui renomear (' + code(e) + ').'); }
+}
+async function excluirTurma(p){
+  if (p.alunos.length) { const r = await dialog('Excluir turma', `<p>A turma <b>${esc(p.nome)}</b> ainda tem ${p.alunos.length} aluno(s). Mude a turma deles na Folha 1 (ou renomeie a turma) antes de excluir.</p>`, 'Entendi'); r && r.close(); return; }
+  const r = await dialog('Excluir turma', `<p>Excluir a turma <b>${esc(p.nome)}</b> (${esc(p.ano)})?</p>`, 'Excluir', null, true);
+  if (!r) return;
+  try { if (p.tid) await FB.deleteDoc(FB.doc(db, 'pei_turmas', p.tid)); S.pasta = null; r.close(); renderList(); }
+  catch(e){ r.error('Não consegui excluir (' + code(e) + ').'); }
 }
 
 $('#bNovo').addEventListener('click', async () => {
+  const pasta = S.pasta ? pastas().find(p => p.k === S.pasta) : null;
+  const anoIni = pasta ? +pasta.ano : (S.ano === 'todos' ? ANO_ATUAL : S.ano);
+  const opts = ano => '<option value="">Sem turma</option>' + turmasDoAno(ano).map(n => `<option ${pasta && pasta.nome === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const r = await dialog('Novo PEI', `
     <label>Nome do estudante</label><input id="dNome" autocomplete="off">
-    <label>Turma</label><input id="dTurma" autocomplete="off">
-    <label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano === 'todos' ? ANO_ATUAL : S.ano}">`, 'Criar', () => $('#dNome').value.trim() ? '' : 'Digite o nome do estudante.');
+    <label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${anoIni}">
+    <label>Turma</label><select id="dTurma">${opts(anoIni)}</select>`, 'Criar', () => $('#dNome').value.trim() ? '' : 'Digite o nome do estudante.', false,
+    card => card.querySelector('#dAno').addEventListener('change', e => { card.querySelector('#dTurma').innerHTML = opts(parseInt(e.target.value, 10)); }));
   if (!r) return;
-  const ano = parseInt($('#dAno').value, 10) || ANO_ATUAL;
+  const ano = parseInt($('#dAno').value, 10) || ANO_ATUAL, turma = $('#dTurma').value, nomeAl = $('#dNome').value.trim();
   let coord = '';
   try { const c = await FB.getDoc(FB.doc(db, 'pei', 'config')); coord = (c.data() || {}).coordenadora || ''; } catch(_){}
   try {
     const ref = await FB.addDoc(FB.collection(db, 'pei_alunos'), {
-      ano, estudante: $('#dNome').value.trim(), turma: $('#dTurma').value.trim(), coordenadora: coord, resumo: {},
+      ano, estudante: nomeAl, turma, coordenadora: coord, resumo: {},
       criadoPor: me.email, criadoEm: FB.serverTimestamp(), atualizadoPor: me.email, atualizadoEm: FB.serverTimestamp()
     });
     r.close();
     if (S.ano !== 'todos' && ano !== S.ano) { S.ano = ano; fillAnos(); }
+    S.pasta = chavePasta(ano, turma);
     openAluno(ref.id, 'f1');
   } catch(e){ r.error('Não consegui criar (' + code(e) + ').'); }
 });
@@ -364,8 +456,9 @@ $('#bNovo').addEventListener('click', async () => {
 /* ---------- aluno ---------- */
 function openAluno(id, tab, rid){
   unsubList && unsubList(); unsubList = null;
+  if (!unsubTurmas) listen();
   S.aid = id; S.tab = tab || 'f1'; S.rid = rid || null; S.aluno = null; S.regs = {};
-  $('#vList').hidden = true; $('#vAluno').hidden = false; $('#bBack').hidden = false;
+  $('#vList').hidden = true; $('#vAluno').hidden = false; $('#bBack').hidden = false; $('#bBack').textContent = '← Voltar';
   ['#selAno','#q','#bNovo'].forEach(s => $(s).hidden = true);
   $('#sheets').innerHTML = ''; $('#panel').innerHTML = '<span class="note">Carregando…</span>';
   const aref = FB.doc(db, 'pei_alunos', id);
@@ -392,13 +485,14 @@ function renderTabs(){
 function render(){
   if (S.tab !== 'f1' && !S.rid) {
     const b = +S.tab.slice(1);
-    const doB = Object.values(S.regs).filter(r => r.bimestre === b); const mine = doB.find(r => r.autorUid === me.uid) || doB[0]; if (mine) S.rid = mine.id;
+    const doB = Object.values(S.regs).filter(r => r.bimestre === b); const mine = doB.find(ehMeu) || doB[0]; if (mine) S.rid = mine.id;
   }
   renderTabs(); renderPanel();
   if (S.tab === 'f1') { stopReg(); renderSheets(); }
   else if (S.rid) openReg(S.rid); else { stopReg(); $('#sheets').innerHTML = ''; }
 }
-function canEditReg(r){ return r && (r.autorUid === me.uid || isAdmin); }
+const ehMeu = r => !!r && (r.autorUid === me.uid || (!!myKey && r.autorLogin === myKey));
+function canEditReg(r){ return r && (ehMeu(r) || isAdmin); }
 
 function renderPanel(){
   const p = $('#panel');
@@ -416,11 +510,11 @@ function renderPanel(){
   }
   const b = +S.tab.slice(1);
   const regs = Object.values(S.regs).filter(r => r.bimestre === b).sort((x, y) => (x.docente || '').localeCompare(y.docente || '', 'pt'));
-  const mine = regs.find(r => r.autorUid === me.uid);
+  const mine = regs.find(ehMeu);
   const cur = S.rid ? S.regs[S.rid] : null;
   p.innerHTML = `
     ${regs.length ? `<div class="note" style="margin-bottom:8px">Folhas do ${b}º bimestre (cada professor tem a sua):</div>` : `<div class="note">Ninguém fez a folha do ${b}º bimestre ainda.</div>`}
-    <div class="regs">${regs.map(r => `<button class="reg ${r.id === S.rid ? 'on' : ''}" data-r="${esc(r.id)}">${esc(r.docente || '(sem nome)')}<small>${esc(r.funcao || '')}${r.autorUid === me.uid ? ' · sua' : ''}</small></button>`).join('')}</div>
+    <div class="regs">${regs.map(r => `<button class="reg ${r.id === S.rid ? 'on' : ''}" data-r="${esc(r.id)}">${esc(r.docente || '(sem nome)')}<small>${esc(r.funcao || '')}${ehMeu(r) ? ' · sua' : ''}</small></button>`).join('')}</div>
     <div class="acts">
       ${mine ? '' : `<button class="btn primary" id="pNew">+ Fazer minha folha do ${b}º bimestre</button>`}
       ${cur ? '<button class="btn" id="pPrint">Imprimir (folha 1 + esta)</button>' : ''}
@@ -456,7 +550,7 @@ function page1(ed){
     <div class="row"><span class="lbl">Estudante</span><input class="box-in grow" data-doc="a" data-k="estudante" ${ro}></div>
     <div class="row">
       <span class="lbl">Data Nascimento</span><input class="box-in w30" data-doc="a" data-k="nascimento" ${ro} placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric">
-      <span class="lbl" style="margin-left:1mm">Turma</span><input class="box-in w28" data-doc="a" data-k="turma" ${ro}>
+      <span class="lbl" style="margin-left:1mm">Turma</span><input class="box-in w28" data-doc="a" data-k="turma" ${ro} list="turmasDL"><datalist id="turmasDL">${S.aluno ? turmasDoAno(S.aluno.ano).map(n => `<option>${esc(n)}</option>`).join('') : ''}</datalist>
       <span class="lbl" style="margin-left:3mm">Sexo</span>
       <div class="sexo" data-sexo><span class="chk" data-v="F"><span class="sq"></span>F</span><span class="chk" data-v="M"><span class="sq"></span>M</span></div>
     </div>
@@ -580,14 +674,14 @@ async function newReg(b){
     if (base) { const bd = await FB.getDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', base)); const x = bd.data() || {}; txt = { adaptacoes: x.adaptacoes || '', planejamento: x.planejamento || '', habilidade: x.habilidade || '' }; }
     const hoje = new Date();
     const ref = await FB.addDoc(FB.collection(db, 'pei_alunos', S.aid, 'registros'), {
-      bimestre: b, docente: nome, funcao, autorUid: me.uid, autorEmail: me.email, ...txt,
+      bimestre: b, docente: nome, funcao, autorUid: me.uid, autorLogin: myKey, autorEmail: me.email, ...txt,
       dia: String(hoje.getDate()), mes: MESES[hoje.getMonth()],
       criadoEm: FB.serverTimestamp(), atualizadoEm: FB.serverTimestamp(), atualizadoPor: me.email
     });
     await FB.updateDoc(FB.doc(db, 'pei_alunos', S.aid), { ['resumo.' + ref.id]: { b, d: nome, f: funcao } });
     if (perfil.nome !== nome || perfil.funcao !== funcao) {
       perfil = { nome, funcao, email: me.email };
-      FB.setDoc(FB.doc(db, 'pei_prof', me.uid), perfil, { merge: true }).catch(() => {});
+      FB.setDoc(FB.doc(db, 'pei_prof', myKey || me.uid), perfil, { merge: true }).catch(() => {});
       $('#who').textContent = nome;
     }
     r.close(); S.rid = ref.id; renderPanel(); openReg(ref.id);
@@ -658,8 +752,10 @@ $('#bAdmin').addEventListener('click', async () => {
   try { const c = await FB.getDoc(FB.doc(db, 'pei', 'config')); if (c.exists()) cfg = { ...cfg, ...c.data() }; } catch(_){}
   let lista = [...(cfg.professores || [])];
   const salvarLista = () => FB.setDoc(FB.doc(db, 'pei', 'config'), { professores: lista }, { merge: true });
+  const criar = async (email, senha) => { const a2 = criadorAuth(); await FB.createUserWithEmailAndPassword(a2, email, senha); await FB.signOut(a2); };
+  const novoInterno = k => k + '+' + Date.now().toString(36) + DOM_LOGIN;
   const r = await dialog('Professores do PEI', `
-    <p class="note">Cadastre aqui o usuário e a senha de cada professor. Só quem está nesta lista entra no PEI. O usuário pode ser um nome (ex.: carla ou Carla Dias) ou um e-mail.</p>
+    <p class="note">Cadastre o usuário e a senha de cada professor. Só quem está nesta lista entra no PEI. O usuário pode ser um nome (ex.: carla ou Carla Dias) ou um e-mail.</p>
     <label>Usuário do professor</label><input id="dMail" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: carla.dias">
     <div class="note" id="dPrev" style="margin-top:4px"></div>
     <label>Senha (mínimo 6 caracteres)</label><input id="dPass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -667,49 +763,77 @@ $('#bAdmin').addEventListener('click', async () => {
     <div class="err" id="dMsg"></div>
     <ul class="plist" id="dList"></ul>
     <label>Coordenadora padrão (para PEIs novos)</label><input id="dCoord" value="${esc(cfg.coordenadora || '')}">`, 'Salvar e fechar', null, false, card => {
-      const msg = (t, ok) => { const m = card.querySelector('#dMsg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
+      const $c = s => card.querySelector(s);
+      const msg = (t, ok) => { $c('#dMsg').textContent = t; $c('#dMsg').classList.toggle('ok', !!ok); };
       const paint = () => {
-        const ul = card.querySelector('#dList');
-        ul.innerHTML = lista.length ? lista.map((m, i) => `<li><span>${esc(nomeLogin(m))}</span><button type="button" data-i="${i}" title="Tirar o acesso">×</button></li>`).join('') : '<li><span class="note">Nenhum professor cadastrado.</span></li>';
-        ul.querySelectorAll('button').forEach(b => b.onclick = async () => {
-          const m = lista[+b.dataset.i]; lista.splice(+b.dataset.i, 1); paint();
+        const ul = $c('#dList');
+        ul.innerHTML = lista.length ? lista.map((m, i) => `<li data-i="${i}"><span>${esc(nomeLogin(m))}</span><span style="display:flex;gap:4px;align-items:center">
+            ${ehInterno(m) ? `<button type="button" class="pw" style="color:#1f5fae;font-size:13px">Trocar senha</button>` : ''}
+            <button type="button" class="rm" title="Tirar o acesso">×</button></span></li>`).join('')
+          : '<li><span class="note">Nenhum professor cadastrado.</span></li>';
+        ul.querySelectorAll('.rm').forEach(b => b.onclick = async () => {
+          const i = +b.closest('li').dataset.i, m = lista[i]; lista.splice(i, 1); paint();
           try { await salvarLista(); msg(nomeLogin(m) + ' não entra mais no PEI.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
+        });
+        ul.querySelectorAll('.pw').forEach(b => b.onclick = () => {
+          const li = b.closest('li'), i = +li.dataset.i, velho = lista[i], k = nomeLogin(velho);
+          li.innerHTML = `<span style="flex:1;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>${esc(k)}</b><input type="text" class="np" placeholder="nova senha" autocapitalize="off" spellcheck="false" style="flex:1;min-width:120px;padding:6px 8px;font-size:15px"></span>
+            <span style="display:flex;gap:4px"><button type="button" class="ok" style="color:#1f5fae;font-size:13px">Salvar</button><button type="button" class="no" style="color:#666;font-size:13px">Cancelar</button></span>`;
+          const inp = li.querySelector('.np'); inp.focus();
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); li.querySelector('.ok').click(); } });
+          li.querySelector('.no').onclick = paint;
+          li.querySelector('.ok').onclick = async () => {
+            const senha = inp.value;
+            if (senha.length < 6) return msg('A senha precisa ter pelo menos 6 caracteres.');
+            msg('Trocando a senha…', true);
+            try {
+              const novo = novoInterno(k);
+              await criar(novo, senha);
+              await FB.setDoc(FB.doc(db, 'pei_logins', k), { email: novo });
+              lista[lista.indexOf(velho)] = novo; await salvarLista(); paint();
+              msg('Senha de "' + k + '" trocada. O usuário continua o mesmo.', true);
+            } catch(e){ msg('Não consegui trocar (' + code(e) + ').'); }
+          };
         });
       };
       const incluir = async m => {
         if (!lista.includes(m)) { lista.push(m); lista.sort(); }
         await salvarLista(); paint();
-        card.querySelector('#dMail').value = ''; card.querySelector('#dPass').value = ''; card.querySelector('#dForce').hidden = true;
+        $c('#dMail').value = ''; $c('#dPass').value = ''; $c('#dPrev').textContent = ''; $c('#dForce').hidden = true;
       };
-      card.querySelector('#dAdd').onclick = async () => {
-        const m = paraEmail(card.querySelector('#dMail').value), p = card.querySelector('#dPass').value;
-        card.querySelector('#dForce').hidden = true;
-        if (!/.+@.+\..+/.test(m)) return msg('Digite um usuário válido (letras e números).');
+      $c('#dAdd').onclick = async () => {
+        const k = chaveLogin($c('#dMail').value), p = $c('#dPass').value;
+        $c('#dForce').hidden = true;
+        if (!k || (k.includes('@') && !/.+@.+\..+/.test(k))) return msg('Digite um usuário válido (letras e números).');
+        if (lista.some(m => nomeLogin(m) === k || m === k)) return msg('"' + (nomeLogin(k) || k) + '" já está cadastrado. Para mudar a senha, use "Trocar senha" na lista.');
         if (p.length < 6) return msg('A senha precisa ter pelo menos 6 caracteres.');
-        const btn = card.querySelector('#dAdd'); btn.disabled = true; msg('Cadastrando…', true);
+        const btn = $c('#dAdd'); btn.disabled = true; msg('Cadastrando…', true);
         try {
-          const a2 = criadorAuth();
-          await FB.createUserWithEmailAndPassword(a2, m, p);
-          await FB.signOut(a2);
-          await incluir(m);
-          msg('Pronto! Usuário "' + nomeLogin(m) + '" já pode entrar com a senha que você escolheu.', true);
+          let email = emailPadrao(k);
+          try { await criar(email, p); }
+          catch(e){
+            if (!code(e).includes('email-already') || k.includes('@')) throw e;
+            email = novoInterno(k); await criar(email, p);       // nome já usado antes: cria um login novo para ele
+          }
+          if (!k.includes('@')) await FB.setDoc(FB.doc(db, 'pei_logins', k), { email });
+          await incluir(email);
+          msg('Pronto! Usuário "' + nomeLogin(email) + '" já pode entrar com a senha que você escolheu.', true);
         } catch(e){
           const c = code(e);
-          if (c.includes('email-already')) { msg('Esse usuário já existe (a senha continua a que foi criada antes). Se você confia que é do professor, toque em "Incluir mesmo assim"; senão, escolha outro nome.'); card.querySelector('#dForce').hidden = false; }
+          if (c.includes('email-already')) { msg('Esse e-mail já tem login (a senha continua a que foi criada antes). Se você confia que é do professor, toque em "Incluir mesmo assim".'); $c('#dForce').hidden = false; }
           else msg(c.includes('invalid-email') ? 'Usuário inválido.' : c.includes('weak') ? 'Senha fraca: use pelo menos 6 caracteres.' : c.includes('network') ? 'Sem internet.' : 'Não consegui cadastrar (' + c + ').');
         }
         btn.disabled = false;
       };
-      card.querySelector('#dForce').onclick = async () => {
-        const m = paraEmail(card.querySelector('#dMail').value);
-        if (!m) return;
-        try { await incluir(m); msg(nomeLogin(m) + ' incluído na lista.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
+      $c('#dForce').onclick = async () => {
+        const k = chaveLogin($c('#dMail').value); if (!k) return;
+        try { await incluir(k); msg(k + ' incluído na lista.', true); } catch(e){ msg('Não consegui salvar (' + code(e) + ').'); }
       };
-      card.querySelector('#dMail').addEventListener('input', () => {
-        const m = paraEmail(card.querySelector('#dMail').value), v = card.querySelector('#dMail').value.trim();
-        card.querySelector('#dPrev').textContent = m && !v.includes('@') && nomeLogin(m) !== v ? 'O professor vai entrar com: ' + nomeLogin(m) : '';
+      $c('#dMail').addEventListener('input', () => {
+        const v = $c('#dMail').value.trim(), k = chaveLogin(v);
+        $c('#dPrev').textContent = k && !v.includes('@') && k !== v ? 'O professor vai entrar com: ' + k : '';
       });
-      ['#dMail','#dPass'].forEach(s => card.querySelector(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); card.querySelector('#dAdd').click(); } }));
+      ['#dMail','#dPass'].forEach(s => $c(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $c('#dAdd').click(); } }));
       paint();
     });
   if (!r) return;

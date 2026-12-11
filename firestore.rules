@@ -44,10 +44,32 @@ service cloud.firestore {
       allow write: if admin();
     }
 
-    // Perfil do professor (nome e função que saem em "Docente").
-    match /pei_prof/{uid} {
+    // O login "k" pertence a quem entrou com k@pei.animeseason.com.br ou com o login novo criado ao trocar a senha.
+    function meuLogin(k) {
+      return request.auth.token.email.lower() == k + '@pei.animeseason.com.br' || (
+        exists(/databases/$(database)/documents/pei_logins/$(k)) &&
+        get(/databases/$(database)/documents/pei_logins/$(k)).data.email == request.auth.token.email.lower());
+    }
+    function donoReg(d) {
+      return d.get('autorUid', '') == request.auth.uid || (d.get('autorLogin', '') != '' && meuLogin(d.autorLogin));
+    }
+
+    // Usuário -> login atual (para entrar com nome). Qualquer um consulta um nome; só o administrador altera.
+    match /pei_logins/{k} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
+
+    // Turmas (pastas): professores leem; só o administrador cria, renomeia e exclui.
+    match /pei_turmas/{t} {
       allow read: if profPEI();
-      allow write: if profPEI() && request.auth.uid == uid;
+      allow write: if admin();
+    }
+
+    // Perfil do professor (nome e função que saem em "Docente").
+    match /pei_prof/{id} {
+      allow read: if profPEI();
+      allow write: if profPEI() && (request.auth.uid == id || meuLogin(id));
     }
 
     // Folha 1 do aluno: todos os professores leem e editam; só o administrador exclui.
@@ -55,13 +77,15 @@ service cloud.firestore {
       allow read, create, update: if profPEI();
       allow delete: if admin();
 
-      // Folhas de bimestre: cada professor altera só a sua (o administrador pode todas).
+      // Folhas de bimestre: cada professor altera só a sua, mesmo depois de trocar a senha (o administrador pode todas).
       match /registros/{reg} {
         allow read: if profPEI();
-        allow create: if profPEI() && request.resource.data.autorUid == request.auth.uid;
-        allow update: if profPEI() && (resource.data.autorUid == request.auth.uid || admin())
-                      && request.resource.data.autorUid == resource.data.autorUid;
-        allow delete: if profPEI() && (resource.data.autorUid == request.auth.uid || admin());
+        allow create: if profPEI() && request.resource.data.autorUid == request.auth.uid
+                      && (request.resource.data.get('autorLogin', '') == '' || meuLogin(request.resource.data.autorLogin));
+        allow update: if profPEI() && (admin() || donoReg(resource.data))
+                      && request.resource.data.autorUid == resource.data.autorUid
+                      && request.resource.data.get('autorLogin', '') == resource.data.get('autorLogin', '');
+        allow delete: if profPEI() && (admin() || donoReg(resource.data));
       }
     }
   }
