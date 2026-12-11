@@ -38,9 +38,9 @@ Fica em **https://animeseason.com.br/pei/** (pasta `pei/`). Usa o mesmo Firebase
   Por baixo, um usuário sem @ vira o e-mail interno `usuario@pei.animeseason.com.br` no Firebase (nenhum e-mail é enviado).
   Senha esquecida: o administrador toca em **Trocar senha** ao lado do professor. O site cria um login novo (`usuario+xxxx@...`),
   aponta o usuário para ele em `pei_logins` e o professor continua com o mesmo nome e com as folhas dele.
-- Não há aba de Folha 1: cada **bimestre** mostra o PEI completo. A primeira página (dados do aluno e ano letivo) é compartilhada; cada professor faz a **sua parte** em cada bimestre
+- A aba **Dados do aluno** tem a primeira página (dados do aluno e ano letivo), compartilhada e com PDF próprio. As abas de **bimestre** mostram só a folha de cada professor (com cabeçalho, nome e turma do aluno); cada professor faz a **sua parte** em cada bimestre, em branco ou partindo de uma folha já feita (a original não muda). A **função** de cada professor é definida pelo administrador em Professores
   (adaptações, planejamento, habilidade adquirida), com o nome dele em "Docente"; o nome da coordenadora fica só na assinatura da folha do bimestre, como no modelo.
 - **Turmas:** o administrador cria as turmas de cada ano (botão **Nova turma**); cada turma vira uma pasta com os seus alunos.
-  A turma do aluno é escolhida ao criar o PEI e pode ser trocada na Folha 1.
+  A turma do aluno é escolhida ao criar o PEI e pode ser trocada na aba Dados do aluno.
 - **Salvar PDF:** os botões "Salvar PDF" geram o arquivo no próprio navegador e baixam no computador (no iPad, vão para o app Arquivos).
 - As regras do PEI estão no final de `firestore.rules` (cole o arquivo inteiro no Firebase).
