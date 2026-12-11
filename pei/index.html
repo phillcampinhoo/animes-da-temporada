@@ -649,7 +649,7 @@ function page1(ed){
     </div>
     <div class="lineq"><span>Laudo Médico:</span><div class="line-in" data-doc="a" data-k="laudo" contenteditable="${ed}"></div></div>
     <div class="lineq"><span>Responsáveis Legais:</span><div class="line-in" data-doc="a" data-k="responsaveis" contenteditable="${ed}"></div></div>
-    <div class="lineq"><span>Telefones para contato:</span><div class="line-in" data-doc="a" data-k="telefones" contenteditable="${ed}"></div></div>
+    <div class="lineq"><span>Telefones para contato:</span><input class="line-in" type="tel" inputmode="tel" autocomplete="off" data-doc="a" data-k="telefones" ${ro} placeholder="(00) 00000-0000"></div>
     ${area('sensibilidade','a',0,'Apresenta sensibilidade a estímulos sensoriais intensos, como ruídos altos e luzes fortes? Quais?',ed,'')}
     ${area('saude','a',0,'Informações referentes à saúde:',ed,'')}
     ${area('conhecimentos','a',0,'Conhecimentos, habilidades e potencialidades:',ed,'')}
@@ -686,6 +686,7 @@ function renderSheets(){
     if (!editable) return;
     f.addEventListener('input', () => {
       if (f.dataset.k === 'nascimento') maskDate(f);
+      if (f.dataset.k === 'telefones') maskFone(f);
       if (f.classList.contains('area')) fit(f);
       queue(f.dataset.doc, f.dataset.k, getVal(f));
     });
@@ -703,6 +704,7 @@ function renderSheets(){
 function paintSexo(sx, v){ sx.querySelectorAll('.chk').forEach(c => { const on = c.dataset.v === v; const q = c.querySelector('.sq'); q.textContent = ''; q.classList.toggle('on', on); }); }
 function setVal(f, v){
   v = v == null ? '' : String(v);
+  if (f.dataset.k === 'telefones' && /\d/.test(v)) v = fmtFones(v);
   if (f.dataset.txt) f.textContent = v; else if (f.tagName !== 'INPUT') { if (f.innerText !== v) f.innerText = v; } else if (f.value !== v) f.value = v;
 }
 function getVal(f){
@@ -715,6 +717,25 @@ function applyRemote(doc, data){
     setVal(f, data[f.dataset.k]); if (f.classList.contains('area')) fit(f);
   });
   if (doc === 'a') { const sx = document.querySelector('#sheets [data-sexo]'); sx && paintSexo(sx, data.sexo); }
+}
+// Celular: (00) 00000-0000. Vários números ficam separados por " / ".
+function fmtFone(d){
+  if (d.length <= 2) return '(' + d;
+  if (d.length <= 7) return '(' + d.slice(0,2) + ') ' + d.slice(2);
+  return '(' + d.slice(0,2) + ') ' + d.slice(2,7) + '-' + d.slice(7,11);
+}
+function fmtFones(v){
+  const d = String(v).replace(/\D/g, '').slice(0, 44), out = [];
+  for (let i = 0; i < d.length; i += 11) out.push(fmtFone(d.slice(i, i + 11)));
+  return out.join(' / ');
+}
+function maskFone(f){
+  const fim = f.selectionStart === f.value.length;
+  const apagando = f.value.length < (f._ult || '').length;
+  let v = fmtFones(f.value);
+  if (apagando && /[()\s/-]$/.test(v)) v = v.replace(/[()\s/-]+$/, '');
+  f.value = v; f._ult = v;
+  if (fim) f.setSelectionRange(v.length, v.length);
 }
 function maskDate(f){
   let d = f.value.replace(/\D/g, '').slice(0, 8);
