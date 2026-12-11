@@ -621,8 +621,9 @@ function openReg(rid){
   let first = true;
   unsubReg = FB.onSnapshot(ref, d => {
     if (!d.exists()) { S.rid = null; stopReg(); renderSheets(); renderPanel(); return; }
+    const antes = ehEspecialista(S.reg);
     S.reg = { id: d.id, ...d.data() };
-    if (first) { first = false; renderSheets(); } else applyRemote('r', S.reg);
+    if (first || antes !== ehEspecialista(S.reg)) { first = false; renderSheets(); } else applyRemote('r', S.reg);
   });
 }
 
@@ -649,6 +650,7 @@ function page1(ed){
     ${area('limitacoes','a',0,'Limitações:',ed,'')}
   </div></div>`;
 }
+const ehEspecialista = r => !!(r && r.funcao && r.funcao !== 'Professor(a) da sala');
 function page2(ed, b){
   const ro = ed ? '' : 'readonly';
   return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
@@ -657,6 +659,7 @@ function page2(ed, b){
     <div class="row"><span class="lbl">Estudante</span><span class="box-in grow idf" data-doc="a" data-k="estudante" data-txt="1"></span>
       <span class="lbl" style="margin-left:1mm">Turma</span><span class="box-in w28 idf" data-doc="a" data-k="turma" data-txt="1"></span></div>
     ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'')}
+    ${ehEspecialista(S.reg) ? area('adaptacoesAula','r',0,'Adaptações feitas para o estudante nas aulas do professor especialista:',ed,'') : ''}
     ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'')}
     ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'')}
     <div class="date-row"><span>Nipoã-SP,</span><input data-doc="r" data-k="dia" style="width:10mm" maxlength="2" inputmode="numeric" ${ro}><span>de</span><input data-doc="r" data-k="mes" style="width:48mm" list="meses" ${ro}><span>de <span data-doc="a" data-k="ano" data-txt="1"></span>.</span></div>
@@ -757,9 +760,9 @@ async function newReg(b){
     <div class="note" style="margin-top:8px">Se escolher uma folha pronta, o texto dela vem copiado para a sua folha e você altera o que quiser. A folha original não muda. Em “Docente” sai o seu nome e a coordenadora já vem preenchida.</div>`, 'Criar folha', () => $('#dDoc').value.trim() ? '' : 'Digite seu nome.');
   if (!r) return;
   const nome = $('#dDoc').value.trim(), funcao = $('#dFun') ? $('#dFun').value : fixa, base = $('#dBase').value;
-  let txt = { adaptacoes: '', planejamento: '', habilidade: '' };
+  let txt = { adaptacoes: '', adaptacoesAula: '', planejamento: '', habilidade: '' };
   try {
-    if (base) { const bd = await FB.getDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', base)); const x = bd.data() || {}; txt = { adaptacoes: x.adaptacoes || '', planejamento: x.planejamento || '', habilidade: x.habilidade || '' }; }
+    if (base) { const bd = await FB.getDoc(FB.doc(db, 'pei_alunos', S.aid, 'registros', base)); const x = bd.data() || {}; txt = { adaptacoes: x.adaptacoes || '', adaptacoesAula: x.adaptacoesAula || '', planejamento: x.planejamento || '', habilidade: x.habilidade || '' }; }
     const hoje = new Date();
     const ref = await FB.addDoc(FB.collection(db, 'pei_alunos', S.aid, 'registros'), {
       bimestre: b, docente: nome, funcao, autorUid: me.uid, autorLogin: myKey, autorEmail: me.email, ...txt,
