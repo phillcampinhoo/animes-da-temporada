@@ -623,7 +623,7 @@ function renderSheets(){
   }
   requestAnimationFrame(() => { sh.querySelectorAll('.area').forEach(fit); zoomPages(); });
 }
-function paintSexo(sx, v){ sx.querySelectorAll('.chk').forEach(c => { const on = c.dataset.v === v; const q = c.querySelector('.sq'); q.textContent = on ? 'X' : ''; q.classList.toggle('on', on); }); }
+function paintSexo(sx, v){ sx.querySelectorAll('.chk').forEach(c => { const on = c.dataset.v === v; const q = c.querySelector('.sq'); q.textContent = ''; q.classList.toggle('on', on); }); }
 function setVal(f, v){
   v = v == null ? '' : String(v);
   if (f.dataset.txt) f.textContent = v; else if (f.tagName !== 'INPUT') { if (f.innerText !== v) f.innerText = v; } else if (f.value !== v) f.value = v;
