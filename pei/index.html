@@ -270,26 +270,28 @@ function showApp(){
   show('vApp');
   $('#who').textContent = perfil.nome ? perfil.nome : me.email;
   $('#bAdmin').hidden = !isAdmin;
+  if (!isAdmin && S.ano === 'todos') S.ano = ANO_ATUAL;
   fillAnos(); openList();
 }
 function fillAnos(){
-  const set = new Set([ANO_ATUAL - 1, ANO_ATUAL, ANO_ATUAL + 1, S.ano]);
+  const set = new Set([ANO_ATUAL - 1, ANO_ATUAL, ANO_ATUAL + 1]); if (S.ano !== 'todos') set.add(S.ano);
   const sel = $('#selAno'); sel.innerHTML = '';
+  if (isAdmin) { const t = document.createElement('option'); t.value = 'todos'; t.textContent = 'Todos os anos'; sel.appendChild(t); }
   [...set].sort().forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = 'Ano letivo ' + a; sel.appendChild(o); });
   const o = document.createElement('option'); o.value = 'outro'; o.textContent = 'Outro ano…'; sel.appendChild(o);
   sel.value = S.ano;
 }
 $('#selAno').addEventListener('change', async e => {
   if (e.target.value === 'outro') {
-    const r = await dialog('Outro ano', `<label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano}">`, 'Abrir');
+    const r = await dialog('Outro ano', `<label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano === 'todos' ? ANO_ATUAL : S.ano}">`, 'Abrir');
     if (r) { const v = parseInt($('#dAno').value, 10); if (v > 2000 && v < 2200) S.ano = v; }
     r && r.close(); fillAnos();
-  } else S.ano = parseInt(e.target.value, 10);
+  } else S.ano = e.target.value === 'todos' ? 'todos' : parseInt(e.target.value, 10);
   listen();
 });
 $('#q').addEventListener('input', renderList);
 $('#bSair').addEventListener('click', async () => { await flush(); FB.signOut(auth); });
-$('#bBack').addEventListener('click', async () => { await flush(); if (S.aluno && +S.aluno.ano && +S.aluno.ano !== S.ano) { S.ano = +S.aluno.ano; fillAnos(); } openList(); });
+$('#bBack').addEventListener('click', async () => { await flush(); if (S.ano !== 'todos' && S.aluno && +S.aluno.ano && +S.aluno.ano !== S.ano) { S.ano = +S.aluno.ano; fillAnos(); } openList(); });
 
 let statusT;
 function status(t, bad){ const s = $('#status'); s.textContent = t; s.classList.toggle('bad', !!bad); clearTimeout(statusT); if (!bad && t.endsWith('✓')) statusT = setTimeout(() => s.textContent = '', 2500); }
@@ -306,9 +308,10 @@ function openList(){
 function listen(){
   unsubList && unsubList();
   $('#vList').innerHTML = '<div class="empty">Carregando…</div>';
-  const qy = FB.query(FB.collection(db, 'pei_alunos'), FB.where('ano', '==', S.ano));
+  const col = FB.collection(db, 'pei_alunos');
+  const qy = S.ano === 'todos' ? col : FB.query(col, FB.where('ano', '==', S.ano));
   unsubList = FB.onSnapshot(qy, snap => {
-    S.alunos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.estudante || '').localeCompare(b.estudante || '', 'pt'));
+    S.alunos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (S.ano === 'todos' ? (+b.ano || 0) - (+a.ano || 0) : 0) || (a.estudante || '').localeCompare(b.estudante || '', 'pt'));
     renderList();
   }, e => { $('#vList').innerHTML = '<div class="empty">Não consegui carregar os alunos (' + esc(code(e) || 'erro') + ').</div>'; });
 }
@@ -317,12 +320,12 @@ function renderList(){
   const q = $('#q').value.trim().toLowerCase();
   const list = S.alunos.filter(a => !q || (a.estudante || '').toLowerCase().includes(q) || (a.turma || '').toLowerCase().includes(q));
   const box = $('#vList');
-  if (!S.alunos.length) { box.innerHTML = `<div class="empty">Nenhum PEI em ${S.ano} ainda.<br>Toque em <b>+ Novo aluno</b> para começar.</div>`; return; }
+  if (!S.alunos.length) { box.innerHTML = `<div class="empty">Nenhum PEI ${S.ano === 'todos' ? 'cadastrado' : 'em ' + S.ano} ainda.<br>Toque em <b>+ Novo aluno</b> para começar.</div>`; return; }
   if (!list.length) { box.innerHTML = '<div class="empty">Nenhum aluno encontrado.</div>'; return; }
   box.innerHTML = '<div class="alist">' + list.map(a => {
     const cnt = [0,0,0,0,0]; Object.values(a.resumo || {}).forEach(r => { if (r && r.b >= 1 && r.b <= 4) cnt[r.b]++; });
     const chips = [1,2,3,4].map(b => `<span class="chip ${cnt[b] ? 'on' : ''}" title="${cnt[b]} folha(s) no ${b}º bimestre">${b}º bim${cnt[b] > 1 ? ' · ' + cnt[b] : ''}</span>`).join('');
-    return `<button class="aitem" data-id="${esc(a.id)}"><span class="nm">${esc(a.estudante || '(sem nome)')}</span><span class="tm">${a.turma ? 'Turma ' + esc(a.turma) : ''}</span><span class="chips">${chips}</span></button>`;
+    return `<button class="aitem" data-id="${esc(a.id)}"><span class="nm">${esc(a.estudante || '(sem nome)')}</span><span class="tm">${S.ano === 'todos' ? esc(a.ano) + (a.turma ? ' · ' : '') : ''}${a.turma ? 'Turma ' + esc(a.turma) : ''}</span><span class="chips">${chips}</span></button>`;
   }).join('') + '</div>';
   box.querySelectorAll('.aitem').forEach(b => b.addEventListener('click', () => openAluno(b.dataset.id, 'f1')));
 }
@@ -331,9 +334,9 @@ $('#bNovo').addEventListener('click', async () => {
   const r = await dialog('Novo PEI', `
     <label>Nome do estudante</label><input id="dNome" autocomplete="off">
     <label>Turma</label><input id="dTurma" autocomplete="off">
-    <label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano}">`, 'Criar', () => $('#dNome').value.trim() ? '' : 'Digite o nome do estudante.');
+    <label>Ano letivo</label><input id="dAno" type="number" inputmode="numeric" value="${S.ano === 'todos' ? ANO_ATUAL : S.ano}">`, 'Criar', () => $('#dNome').value.trim() ? '' : 'Digite o nome do estudante.');
   if (!r) return;
-  const ano = parseInt($('#dAno').value, 10) || S.ano;
+  const ano = parseInt($('#dAno').value, 10) || ANO_ATUAL;
   let coord = '';
   try { const c = await FB.getDoc(FB.doc(db, 'pei', 'config')); coord = (c.data() || {}).coordenadora || ''; } catch(_){}
   try {
@@ -342,7 +345,7 @@ $('#bNovo').addEventListener('click', async () => {
       criadoPor: me.email, criadoEm: FB.serverTimestamp(), atualizadoPor: me.email, atualizadoEm: FB.serverTimestamp()
     });
     r.close();
-    if (ano !== S.ano) { S.ano = ano; fillAnos(); }
+    if (S.ano !== 'todos' && ano !== S.ano) { S.ano = ano; fillAnos(); }
     openAluno(ref.id, 'f1');
   } catch(e){ r.error('Não consegui criar (' + code(e) + ').'); }
 });
@@ -376,13 +379,13 @@ function renderTabs(){
   }));
 }
 function render(){
+  if (S.tab !== 'f1' && !S.rid) {
+    const b = +S.tab.slice(1);
+    const doB = Object.values(S.regs).filter(r => r.bimestre === b); const mine = doB.find(r => r.autorUid === me.uid) || doB[0]; if (mine) S.rid = mine.id;
+  }
   renderTabs(); renderPanel();
   if (S.tab === 'f1') { stopReg(); renderSheets(); }
-  else {
-    const b = +S.tab.slice(1);
-    if (!S.rid) { const mine = Object.values(S.regs).find(r => r.bimestre === b && r.autorUid === me.uid); if (mine) S.rid = mine.id; }
-    if (S.rid) openReg(S.rid); else { stopReg(); $('#sheets').innerHTML = ''; }
-  }
+  else if (S.rid) openReg(S.rid); else { stopReg(); $('#sheets').innerHTML = ''; }
 }
 function canEditReg(r){ return r && (r.autorUid === me.uid || isAdmin); }
 
@@ -626,7 +629,7 @@ async function copyYear(){
   const { resumo, criadoEm, atualizadoEm, ...base } = S.aluno;
   try {
     const ref = await FB.addDoc(FB.collection(db, 'pei_alunos'), { ...base, ano, resumo: {}, criadoPor: me.email, criadoEm: FB.serverTimestamp(), atualizadoPor: me.email, atualizadoEm: FB.serverTimestamp() });
-    r.close(); S.ano = ano; fillAnos(); openAluno(ref.id, 'f1');
+    r.close(); if (S.ano !== 'todos') { S.ano = ano; fillAnos(); } openAluno(ref.id, 'f1');
   } catch(e){ r.error('Não consegui copiar (' + code(e) + ').'); }
 }
 
