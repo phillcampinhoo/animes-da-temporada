@@ -104,8 +104,8 @@
   div.line-in { min-height:6mm; white-space:pre-wrap; word-wrap:break-word; line-height:1.35; }
   .lineq { align-items:flex-start; } .lineq > span { padding-top:1mm; white-space:nowrap; }
   .sec { margin-bottom:4mm; display:flex; flex-direction:column; flex-shrink:0; }
-  .sec h2 { font-size:10.5pt; font-weight:700; margin:0; padding:0 0 .5mm; text-transform:uppercase; line-height:1.25; }
-  .area { min-height:14mm; padding:.5mm 0 1mm; font-size:11pt; line-height:1.35; outline:none; white-space:pre-wrap; word-wrap:break-word; }
+  .sec h2 { font-size:10pt; font-weight:700; margin:0; padding:1.2mm 2.2mm; text-transform:uppercase; line-height:1.25; background:#e8edf4; border:1px solid #9fb0c6; border-radius:1.5mm 1.5mm 0 0; color:#1d2d44; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .area { min-height:14mm; padding:1.5mm 2.2mm 2mm; font-size:11pt; line-height:1.4; outline:none; white-space:pre-wrap; word-wrap:break-word; border:1px solid #9fb0c6; border-top:none; border-radius:0 0 1.5mm 1.5mm; }
   .ed .area[contenteditable=true]:empty::before { content:attr(data-ph); color:#a9a59c; }
   .date-row { font-size:11pt; margin:1.5mm 0 3mm; display:flex; align-items:baseline; gap:1.5mm; }
   .date-row input { border:none; border-bottom:1px solid var(--line); font:inherit; font-size:11pt; text-align:center; outline:none; background:transparent; padding:0 1mm; color:var(--ink); border-radius:0; }
@@ -115,7 +115,7 @@
   .sig { flex:1; display:flex; flex-direction:column; align-items:center; padding-top:22mm; }
   .sig .ln { width:72%; border-top:1.3px solid var(--line); }
   .sig-name { width:80%; border:none; text-align:center; font:inherit; font-size:11pt; font-weight:700; padding:1.2mm 0 .6mm; outline:none; background:transparent; color:var(--ink); }
-  .sig .role { font-size:11pt; }
+  .sig .role { font-size:11pt; text-align:center; }
   .ed [data-k]:not([readonly]):focus, .ed .area[contenteditable=true]:focus { background:#f2f7ff; }
   .page.ro [data-k] { pointer-events:none; }
   .page .lock { position:absolute; top:2mm; right:8mm; font-size:9pt; color:#8a857b; background:#fff; padding:0 2mm; }
@@ -139,7 +139,10 @@
   body.capturing [data-k] { background:transparent !important; }
   body.capturing .frame { min-height:0; border:none; padding:0; }
   body.capturing .sec { margin-bottom:3mm; }
-  body.capturing .area { min-height:6mm; padding:.5mm 0 0; }
+  body.capturing .area { min-height:6mm; padding:1.5mm 2.2mm 2mm; }
+  body.capturing .pl { height:7mm; border-bottom:1px dotted #8d8d8d; }
+  body.capturing .lineq .line-in.vazio { border-bottom:1px dotted #8d8d8d; }
+  .sig .role small { display:block; font-size:9.5pt; color:#444; }
   body.capturing .box-in { border-bottom:none; }
   .busy { position:fixed; inset:0; background:rgba(255,255,255,.75); z-index:60; display:flex; align-items:center; justify-content:center; font-size:16px; color:#333; }
 
@@ -181,8 +184,8 @@
   body.mob .lineq > span { padding-top:0; white-space:normal; }
   body.mob .line-in, body.mob div.line-in { font-size:16px; min-height:36px; border-bottom:1px dotted #b8b3a9; padding:6px 2px; }
   body.mob .sec { margin-bottom:14px; }
-  body.mob .sec h2 { font-size:13px; padding-bottom:5px; }
-  body.mob .area { font-size:16px; min-height:90px; border:1px solid #dcd8d0; border-radius:8px; padding:8px 10px; }
+  body.mob .sec h2 { font-size:12.5px; padding:7px 10px; border-radius:8px 8px 0 0; }
+  body.mob .area { font-size:16px; min-height:90px; border:1px solid #9fb0c6; border-top:none; border-radius:0 0 8px 8px; padding:8px 10px; }
   body.mob .date-row { flex-wrap:wrap; font-size:15px; gap:6px; margin:6px 0 10px; }
   body.mob .date-row input { font-size:16px; height:34px; }
   body.mob .sigs { flex-direction:column; height:auto; gap:22px; margin-top:16px; }
@@ -586,12 +589,12 @@ function renderPanel(){
   const p = $('#panel');
   if (S.tab === 'dados') {
     p.innerHTML = `<div class="note">Dados do aluno (primeira página do PEI). Valem para todos os bimestres e todos os professores, e não saem nas folhas de bimestre.</div>
-      <div class="acts"><button class="btn primary" id="pPrint">Salvar PDF dos dados do aluno</button></div>
+      <div class="acts"><button class="btn primary" id="pPrint">Salvar PDF dos dados do aluno</button><button class="btn" id="pAno">Salvar PDF do ano todo</button></div>
       <div class="acts" style="margin-top:8px;padding-top:8px;border-top:1px solid #eee">
         <button class="btn" id="pCopy">Copiar PEI para outro ano</button>
         ${isAdmin ? '<button class="btn danger" id="pDel">Excluir este PEI</button>' : ''}
       </div>`;
-    $('#pPrint').onclick = () => salvarPDF(); $('#pCopy').onclick = copyYear; $('#pDel') && ($('#pDel').onclick = delAluno);
+    $('#pPrint').onclick = () => salvarPDF(); $('#pAno').onclick = () => salvarPDF('ano'); $('#pCopy').onclick = copyYear; $('#pDel') && ($('#pDel').onclick = delAluno);
     return;
   }
   const b = +S.tab.slice(1);
@@ -604,6 +607,7 @@ function renderPanel(){
     <div class="acts">
       ${mine ? '' : `<button class="btn primary" id="pNew">+ Fazer minha folha do ${b}º bimestre</button>`}
       ${cur ? `<button class="btn primary" id="pPrint">Salvar PDF do ${b}º bimestre</button>` : ''}
+      <button class="btn" id="pAno">Salvar PDF do ano todo</button>
       ${cur && canEditReg(cur) ? `<button class="btn" id="pDocente">${isAdmin ? 'Mudar nome / função' : 'Mudar nome'}</button><button class="btn danger" id="pDelReg">Excluir esta folha</button>` : ''}
     </div>
     ${cur && !canEditReg(cur) ? '<div class="note" style="margin-top:8px">A parte do professor é de outra pessoa: você pode ver e salvar o PDF, mas não alterar. Para usar o texto dela, toque em “+ Fazer minha folha” e escolha partir desta folha.</div>' : ''}
@@ -614,6 +618,7 @@ function renderPanel(){
   p.querySelectorAll('.reg').forEach(x => x.addEventListener('click', async () => { await flush(); S.rid = x.dataset.r; renderPanel(); openReg(S.rid); }));
   $('#pNew') && ($('#pNew').onclick = () => newReg(b));
   $('#pPrint') && ($('#pPrint').onclick = () => salvarPDF());
+  $('#pAno').onclick = () => salvarPDF('ano');
   $('#pDocente') && ($('#pDocente').onclick = editDocente);
   $('#pDelReg') && ($('#pDelReg').onclick = delReg);
   $('#pCopy').onclick = copyYear;
@@ -629,7 +634,7 @@ function openReg(rid){
     if (!d.exists()) { S.rid = null; stopReg(); renderSheets(); renderPanel(); return; }
     const antes = ehEspecialista(S.reg);
     S.reg = { id: d.id, ...d.data() };
-    if (first || antes !== ehEspecialista(S.reg)) { first = false; renderSheets(); } else applyRemote('r', S.reg);
+    if (first || antes !== ehEspecialista(S.reg)) { first = false; renderSheets(); } else { applyRemote('r', S.reg); const rd = document.querySelector('#sheets .rdoc'); rd && (rd.innerHTML = papelDoc(S.reg)); }
   });
 }
 
@@ -637,7 +642,7 @@ function openReg(rid){
 const area = (k, doc, h, title, ed, style) => `<div class="sec" style="${style}"><h2>${title}</h2><div class="area" contenteditable="${ed}" data-doc="${doc}" data-k="${k}" data-ph="Toque para escrever..."></div></div>`;
 function page1(ed){
   const ro = ed ? '' : 'readonly';
-  return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
+  return `<div class="page ${ed ? '' : 'ro'}" data-lbl="Dados do aluno"><div class="frame">
     <div class="header"><img src="cabecalho.jpg" alt="Prefeitura Municipal de Nipoã – EMEF Dr. Sidney Scaff"></div>
     <div class="title">PLANO EDUCACIONAL INDIVIDUALIZADO – ANO LETIVO DE ${ed ? '<input data-doc="a" data-k="ano" inputmode="numeric" maxlength="4">' : '<span data-doc="a" data-k="ano" data-txt="1"></span>'}</div>
     <div class="row"><span class="lbl">Estudante:</span><input class="box-in grow" data-doc="a" data-k="estudante" ${ro}></div>
@@ -657,21 +662,22 @@ function page1(ed){
   </div></div>`;
 }
 const ehEspecialista = r => !!(r && r.funcao && r.funcao !== 'Professor(a) da sala');
-function page2(ed, b){
+const papelDoc = reg => 'Docente' + (ehEspecialista(reg) ? `<small>${esc(reg.funcao)}</small>` : '');
+function page2(ed, b, reg = S.reg){
   const ro = ed ? '' : 'readonly';
-  return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
+  return `<div class="page ${ed ? '' : 'ro'}" data-lbl="${b}º bimestre - ${esc((reg && reg.docente) || '')}"><div class="frame">
     <div class="header"><img src="cabecalho.jpg" alt="Prefeitura Municipal de Nipoã – EMEF Dr. Sidney Scaff"></div>
     <div class="title">PLANO EDUCACIONAL INDIVIDUALIZADO – ${b}º BIMESTRE DE <span data-doc="a" data-k="ano" data-txt="1"></span></div>
     <div class="row"><span class="lbl">Estudante:</span><span class="box-in grow idf" data-doc="a" data-k="estudante" data-txt="1"></span>
       <span class="lbl" style="margin-left:1mm">Turma:</span><span class="box-in w28 idf" data-doc="a" data-k="turma" data-txt="1"></span></div>
     ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'')}
-    ${ehEspecialista(S.reg) ? area('adaptacoesAula','r',0,'Adaptações feitas para o estudante nas aulas do professor especialista:',ed,'') : ''}
+    ${ehEspecialista(reg) ? area('adaptacoesAula','r',0,'Adaptações feitas para o estudante nas aulas do professor especialista:',ed,'') : ''}
     ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'')}
     ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'')}
     <div class="date-row"><span>Nipoã-SP,</span><input data-doc="r" data-k="dia" style="width:10mm" maxlength="2" inputmode="numeric" ${ro}><span>de</span><input data-doc="r" data-k="mes" style="width:48mm" list="meses" ${ro}><span>de <span data-doc="a" data-k="ano" data-txt="1"></span>.</span></div>
     <datalist id="meses">${MESES.map(m => `<option>${m}</option>`).join('')}</datalist>
     <div class="sigs">
-      <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="r" data-k="docente" ${ro} placeholder="Nome do(a) docente"><div class="role">Docente</div></div>
+      <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="r" data-k="docente" ${ro} placeholder="Nome do(a) docente"><div class="role rdoc">${papelDoc(reg)}</div></div>
       <div class="sig"><div class="ln"></div><input class="sig-name" data-doc="a" data-k="coordenadora" ${ro} placeholder="Nome da coordenadora"><div class="role">Coordenadora Pedagógica</div></div>
     </div>
   </div></div>`;
@@ -1010,19 +1016,29 @@ function trocarInputs(doc){
     inp.replaceWith(d);
   });
 }
-async function salvarPDF(){
+function preencher(pg, reg){
+  pg.querySelectorAll('[data-k]').forEach(f => setVal(f, ((f.dataset.doc === 'a' ? S.aluno : reg) || {})[f.dataset.k]));
+  const sx = pg.querySelector('[data-sexo]'); sx && paintSexo(sx, S.aluno.sexo);
+  pg.querySelectorAll('[contenteditable]').forEach(f => f.setAttribute('contenteditable', 'false'));
+  return pg;
+}
+const elDe = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
+async function salvarPDF(modo){
   await flush();
   if (document.activeElement) document.activeElement.blur();
-  // PDF de bimestre: junta a primeira página (dados do aluno) antes da folha do professor.
-  const sh = $('#sheets'); let extra = null;
-  if (S.tab !== 'dados' && S.reg && S.aluno) {
-    const box = document.createElement('div'); box.innerHTML = page1(false); extra = box.firstElementChild;
-    extra.querySelectorAll('[data-k]').forEach(f => setVal(f, S.aluno[f.dataset.k]));
-    const sx = extra.querySelector('[data-sexo]'); sx && paintSexo(sx, S.aluno.sexo);
-    extra.querySelectorAll('[contenteditable]').forEach(f => f.setAttribute('contenteditable', 'false'));
-    sh.prepend(extra);
-    sh.querySelectorAll('.page:not(:first-child) .header, .page:not(:first-child) .row').forEach(el => el.classList.add('pdfoculto'));
+  const sh = $('#sheets'); let guardado = null, extra = null, anoRegs = [];
+  if (modo === 'ano') {
+    // ano todo: dados do aluno + as folhas dos 4 bimestres (o administrador junta as de todos; o professor, as dele)
+    anoRegs = Object.values(S.regs).filter(r => isAdmin || ehMeu(r)).sort((x, y) => x.bimestre - y.bimestre || (x.docente || '').localeCompare(y.docente || '', 'pt'));
+    for (const r of anoRegs) if (pend.r && S.reg && S.reg.id === r.id) Object.assign(r, S.reg);
+    guardado = [...sh.childNodes]; guardado.forEach(n => n.remove());
+    sh.appendChild(preencher(elDe(page1(false)), null));
+    anoRegs.forEach(r => sh.appendChild(preencher(elDe(page2(false, r.bimestre, r)), r)));
+  } else if (S.tab !== 'dados' && S.reg && S.aluno) {
+    // PDF de bimestre: junta a primeira página (dados do aluno) antes da folha do professor.
+    extra = preencher(elDe(page1(false)), null); sh.prepend(extra);
   }
+  if (modo === 'ano' || extra) sh.querySelectorAll('.page:not(:first-child) .header, .page:not(:first-child) .row').forEach(el => el.classList.add('pdfoculto'));
   const frames = [...document.querySelectorAll('#sheets .frame')];
   if (!frames.length) return;
   const busy = document.createElement('div'); busy.className = 'busy'; busy.textContent = 'Gerando o PDF…'; document.body.appendChild(busy);
@@ -1033,13 +1049,16 @@ async function salvarPDF(){
     const pdf = new window.jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true });
     const BX = 7, BY = 8, IN = 4;                              // borda da folha e respiro interno (mm)
     const MX = BX + IN, MY = BY + IN, W = 210 - 2 * MX, H = 297 - 2 * MY;
-    let primeira = true;
+    let primeira = true; const rotulos = [];
     for (const fr of frames) {
+      const rot = fr.closest('.page').dataset.lbl || '';
       let proibidos = [];
       const canvas = await window.html2canvas(fr, { scale: 2, backgroundColor:'#ffffff', logging:false, useCORS:true, windowWidth: 1200,
         onclone: doc => {
           doc.body.classList.add('capturing'); doc.querySelectorAll('.page').forEach(p => p.style.zoom = '');
           trocarInputs(doc);
+          doc.querySelectorAll('#sheets .area').forEach(el => { if (!el.innerText.trim()) el.innerHTML = '<div class="pl"></div>'.repeat(3); });
+          doc.querySelectorAll('#sheets .lineq .line-in').forEach(el => { if (!el.textContent.trim()) el.classList.add('vazio'); });
           doc.querySelectorAll('#sheets [data-ph]').forEach(el => { el.removeAttribute('data-ph'); el.setAttribute('contenteditable', 'false'); });
           const f2 = doc.querySelectorAll('#sheets .frame')[frames.indexOf(fr)], top = f2.getBoundingClientRect().top;
           f2.querySelectorAll('.header, .title, .row, .lineq, .sec h2, .date-row, .sigs').forEach(el => {
@@ -1067,15 +1086,22 @@ async function salvarPDF(){
         const h = fim - y, part = document.createElement('canvas');
         part.width = canvas.width; part.height = h;
         const pc = part.getContext('2d'); pc.fillStyle = '#fff'; pc.fillRect(0, 0, part.width, h); pc.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-        if (!primeira) pdf.addPage(); primeira = false;
+        if (!primeira) pdf.addPage(); primeira = false; rotulos.push(rot);
         pdf.setDrawColor(34); pdf.setLineWidth(0.3); pdf.rect(BX, BY, 210 - 2 * BX, 297 - 2 * BY);
         pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MX, MY, W, h * W / canvas.width);
         y = fim;
       }
     }
+    // rodapé em todas as páginas
+    const tot = pdf.getNumberOfPages(), ini = `PEI ${S.aluno.ano || ''} · ${S.aluno.estudante || ''}`;
+    for (let i = 1; i <= tot; i++) {
+      pdf.setPage(i); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.setTextColor(110);
+      pdf.text(ini + (rotulos[i - 1] ? ' · ' + rotulos[i - 1] : ''), BX + 1, 297 - 3.3);
+      pdf.text(`Página ${i} de ${tot}`, 210 - BX - 1, 297 - 3.3, { align: 'right' });
+    }
     const limpa = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '_');
     let nome = 'PEI_' + limpa(S.aluno.ano) + '_' + (limpa(S.aluno.estudante) || 'aluno');
-    nome += S.reg ? '_' + S.reg.bimestre + 'bim_' + (limpa(S.reg.docente) || 'docente') : '_dados';
+    nome += modo === 'ano' ? '_ano_completo' : S.reg ? '_' + S.reg.bimestre + 'bim_' + (limpa(S.reg.docente) || 'docente') : '_dados';
     const blob = pdf.output('blob'), url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = nome + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -1083,7 +1109,9 @@ async function salvarPDF(){
   } catch(e){
     status('Não consegui gerar o PDF' + (e && e.type === 'error' ? ' (sem internet?)' : ''), true);
   } finally {
-    if (extra) { extra.remove(); sh.querySelectorAll('.pdfoculto').forEach(el => el.classList.remove('pdfoculto')); }
+    if (extra) extra.remove();
+    if (guardado) { sh.innerHTML = ''; guardado.forEach(n => sh.appendChild(n)); }
+    sh.querySelectorAll('.pdfoculto').forEach(el => el.classList.remove('pdfoculto'));
     document.body.classList.remove('capturing'); busy.remove(); zoomPages();
   }
 }
