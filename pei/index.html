@@ -133,7 +133,14 @@
   body.capturing .area:empty::before { content:"" !important; }
   body.capturing ::placeholder { color:transparent; }
   body.capturing [data-k] { background:transparent !important; }
-  body.capturing .frame { min-height:279mm; }
+  body.capturing .frame { min-height:0; border:none; padding:0; }
+  body.capturing .sec { border:none; margin-bottom:3mm; min-height:0 !important; flex:none !important; }
+  body.capturing .sec h2 { padding:0 0 .5mm; }
+  body.capturing .area { flex:none; min-height:6mm; padding:.5mm 0 0; }
+  body.capturing .box-in, body.capturing .sexo, body.capturing .sigs { border:none; }
+  body.capturing .box-in { padding:0 1mm; }
+  body.capturing .sig + .sig { border-left:none; }
+  body.capturing .sigs { margin-top:6mm; }
   .busy { position:fixed; inset:0; background:rgba(255,255,255,.75); z-index:60; display:flex; align-items:center; justify-content:center; font-size:16px; color:#333; }
 
   @media (max-width:600px){ .top input[type=search]{ width:100%; order:9; } }
@@ -900,7 +907,8 @@ async function salvarPDF(){
     document.querySelectorAll('.page').forEach(p => p.style.zoom = '');
     document.body.classList.add('capturing');
     const pdf = new window.jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true });
-    const MX = 7, MY = 8, W = 210 - 2 * MX, H = 297 - 2 * MY;
+    const BX = 7, BY = 8, IN = 4;                              // borda da folha e respiro interno (mm)
+    const MX = BX + IN, MY = BY + IN, W = 210 - 2 * MX, H = 297 - 2 * MY;
     let primeira = true;
     for (const fr of frames) {
       let proibidos = [];
@@ -922,7 +930,7 @@ async function salvarPDF(){
         if (proibidos.some(([a, b]) => y > a && y < b)) return false;
         const d = ctx.getImageData(0, y, canvas.width, 1).data; let esc = 0;
         for (let i = 0; i < d.length; i += 4) if (d[i] < 200 || d[i+1] < 200 || d[i+2] < 200) esc++;
-        return esc < canvas.width * 0.012;                       // só as bordas verticais passam por aqui
+        return esc < canvas.width * 0.004;                       // linha em branco entre textos
       };
       let y = 0;
       while (y < canvas.height - 2) {
@@ -936,6 +944,7 @@ async function salvarPDF(){
         part.width = canvas.width; part.height = h;
         const pc = part.getContext('2d'); pc.fillStyle = '#fff'; pc.fillRect(0, 0, part.width, h); pc.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
         if (!primeira) pdf.addPage(); primeira = false;
+        pdf.setDrawColor(34); pdf.setLineWidth(0.3); pdf.rect(BX, BY, 210 - 2 * BX, 297 - 2 * BY);
         pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MX, MY, W, h * W / canvas.width);
         y = fim;
       }
