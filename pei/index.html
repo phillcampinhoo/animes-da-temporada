@@ -79,9 +79,10 @@
 
   /* ---------- folhas A4 ---------- */
   .sheets { padding:20px 10px 60px; display:flex; flex-direction:column; align-items:center; gap:22px; }
-  .page { width:210mm; height:297mm; background:#fff; box-shadow:0 2px 14px rgba(0,0,0,.15);
-    padding:8mm 7mm 7mm; position:relative; overflow:hidden; flex:none; }
-  .frame { border:1px solid var(--line); height:100%; padding:2.5mm 3mm 3mm; display:flex; flex-direction:column; }
+  .page { width:210mm; min-height:297mm; background:#fff; box-shadow:0 2px 14px rgba(0,0,0,.15);
+    padding:8mm 7mm 7mm; position:relative; flex:none; display:flex; flex-direction:column; }
+  .frame { border:1px solid var(--line); flex:1; min-height:282mm; padding:2.5mm 3mm 3mm; display:flex; flex-direction:column; }
+  .page .pnote { position:absolute; bottom:1.5mm; left:0; right:0; text-align:center; font-size:8.5pt; color:#a09b91; }
   .header img { width:100%; display:block; }
   .title { text-align:center; font-weight:700; font-size:12.5pt; margin:2.5mm 0 4mm; }
   .title input { font:inherit; width:15mm; border:none; border-bottom:1px dotted #999; text-align:center; padding:0; background:transparent; color:inherit; }
@@ -95,14 +96,17 @@
   .chk .sq { width:5.5mm; height:3.6mm; border:1px solid var(--line); border-radius:1.2mm; display:inline-flex; align-items:center; justify-content:center; font-size:8pt; font-weight:700; line-height:1; }
   .lineq { display:flex; align-items:baseline; gap:2mm; font-size:11pt; margin:1mm 0 3.2mm; }
   .line-in { flex:1; border:none; font:inherit; font-size:11pt; padding:1mm 1mm; outline:none; background:transparent; color:var(--ink); }
-  .sec { border:1px solid var(--line); margin-bottom:4.5mm; display:flex; flex-direction:column; overflow:hidden; }
+  div.line-in { min-height:6mm; white-space:pre-wrap; word-wrap:break-word; line-height:1.35; }
+  .lineq { align-items:flex-start; } .lineq > span { padding-top:1mm; white-space:nowrap; }
+  .sec { border:1px solid var(--line); margin-bottom:4.5mm; display:flex; flex-direction:column; flex-shrink:0; }
   .sec h2 { font-size:10.5pt; font-weight:700; margin:0; padding:1.4mm 2.5mm 0; text-transform:uppercase; line-height:1.25; }
-  .area { flex:1; padding:1.5mm 2.5mm 2mm; font-size:11pt; line-height:1.35; outline:none; white-space:pre-wrap; word-wrap:break-word; overflow:hidden; }
+  .area { flex:1; padding:1.5mm 2.5mm 2mm; font-size:11pt; line-height:1.35; outline:none; white-space:pre-wrap; word-wrap:break-word; }
   .ed .area[contenteditable=true]:empty::before { content:attr(data-ph); color:#a9a59c; }
-  .area.over { box-shadow: inset 0 0 0 2px #d9534f; }
   .date-row { font-size:11pt; margin:1.5mm 0 3mm; display:flex; align-items:baseline; gap:1.5mm; }
   .date-row input { border:none; border-bottom:1px solid var(--line); font:inherit; font-size:11pt; text-align:center; outline:none; background:transparent; padding:0 1mm; color:var(--ink); border-radius:0; }
-  .sigs { border:1px solid var(--line); display:flex; height:27mm; }
+  .sigs { border:1px solid var(--line); display:flex; height:27mm; flex-shrink:0; }
+  .date-row, .sigs { break-inside:avoid; page-break-inside:avoid; }
+  .sec h2 { break-after:avoid; page-break-after:avoid; }
   .sig { flex:1; display:flex; flex-direction:column; align-items:center; padding-top:8mm; }
   .sig + .sig { border-left:1px solid var(--line); }
   .sig .ln { width:72%; border-top:1.3px solid var(--line); }
@@ -128,15 +132,17 @@
   @media (max-width:600px){ .top input[type=search]{ width:100%; order:9; } }
 
   @media print {
-    @page { size:A4; margin:0; }
+    @page { size:A4; margin:8mm 7mm; }
     body { background:#fff; }
     .top, .tabs, .panel, .dlg, .noprint { display:none !important; }
     .sheets { padding:0; gap:0; display:block; }
-    .page { box-shadow:none; margin:0; page-break-after:always; break-after:page; zoom:1 !important; }
+    .page { box-shadow:none; margin:0; padding:0; width:auto; min-height:0; display:block; page-break-after:always; break-after:page; zoom:1 !important; }
+    .frame { min-height:278mm; }
+    .page .pnote { display:none; }
+    .sec { break-inside:auto; }
     .page:last-child { page-break-after:auto; break-after:auto; }
     .area:empty::before { content:"" !important; }
     ::placeholder { color:transparent; }
-    .area.over { box-shadow:none; }
     .page .lock { display:none; }
     [data-k]:focus { background:transparent !important; }
   }
@@ -497,7 +503,7 @@ function canEditReg(r){ return r && (ehMeu(r) || isAdmin); }
 function renderPanel(){
   const p = $('#panel');
   if (S.tab === 'f1') {
-    p.innerHTML = `<div class="note">Esta folha é compartilhada: os dados do aluno e a coordenadora aparecem em todas as folhas de bimestre. Tudo é salvo sozinho.</div>
+    p.innerHTML = `<div class="note">Esta folha é compartilhada: os dados do aluno e a coordenadora aparecem em todas as folhas de bimestre. Tudo é salvo sozinho. Os quadros crescem conforme você escreve; na impressão, o que passar continua em outra folha.</div>
       <div class="acts">
         <button class="btn primary" id="pPrint">Imprimir folha 1</button>
         <button class="btn" id="pCopy">Copiar para outro ano</button>
@@ -554,22 +560,22 @@ function page1(ed){
       <span class="lbl" style="margin-left:3mm">Sexo</span>
       <div class="sexo" data-sexo><span class="chk" data-v="F"><span class="sq"></span>F</span><span class="chk" data-v="M"><span class="sq"></span>M</span></div>
     </div>
-    <div class="lineq"><span>Laudo Médico:</span><input class="line-in" data-doc="a" data-k="laudo" ${ro}></div>
-    <div class="lineq"><span>Responsáveis Legais:</span><input class="line-in" data-doc="a" data-k="responsaveis" ${ro}></div>
-    <div class="lineq"><span>Telefones para contato:</span><input class="line-in" data-doc="a" data-k="telefones" ${ro}></div>
-    ${area('sensibilidade','a',0,'Apresenta sensibilidade a estímulos sensoriais intensos, como ruídos altos e luzes fortes? Quais?',ed,'height:39mm')}
-    ${area('saude','a',0,'Informações referentes à saúde:',ed,'height:29mm')}
-    ${area('conhecimentos','a',0,'Conhecimentos, habilidades e potencialidades:',ed,'height:42mm')}
-    ${area('limitacoes','a',0,'Limitações:',ed,'flex:1;margin-bottom:0')}
+    <div class="lineq"><span>Laudo Médico:</span><div class="line-in" data-doc="a" data-k="laudo" contenteditable="${ed}"></div></div>
+    <div class="lineq"><span>Responsáveis Legais:</span><div class="line-in" data-doc="a" data-k="responsaveis" contenteditable="${ed}"></div></div>
+    <div class="lineq"><span>Telefones para contato:</span><div class="line-in" data-doc="a" data-k="telefones" contenteditable="${ed}"></div></div>
+    ${area('sensibilidade','a',0,'Apresenta sensibilidade a estímulos sensoriais intensos, como ruídos altos e luzes fortes? Quais?',ed,'min-height:39mm')}
+    ${area('saude','a',0,'Informações referentes à saúde:',ed,'min-height:29mm')}
+    ${area('conhecimentos','a',0,'Conhecimentos, habilidades e potencialidades:',ed,'min-height:42mm')}
+    ${area('limitacoes','a',0,'Limitações:',ed,'flex:1;min-height:40mm;margin-bottom:0')}
     ${ed ? `<div class="lineq noprint" style="margin:3mm 0 0;border-top:1px dashed #bbb;padding-top:2mm"><span>Coordenadora Pedagógica (sai em todas as folhas):</span><input class="line-in" data-doc="a" data-k="coordenadora" placeholder="Nome da coordenadora" style="font-weight:700"></div>` : ''}
   </div></div>`;
 }
 function page2(ed, b){
   const ro = ed ? '' : 'readonly';
   return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
-    ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'height:55mm')}
-    ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'height:104mm')}
-    ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'flex:1')}
+    ${area('adaptacoes','r',0,'Adaptações curriculares considerando as dificuldades do estudante:',ed,'min-height:55mm')}
+    ${area('planejamento','r',0,'Planejamento bimestral – conteúdo – habilidades a desenvolver – metodologia:',ed,'min-height:104mm')}
+    ${area('habilidade','r',0,`Habilidade adquirida no final do ${b}º bimestre:`,ed,'flex:1;min-height:50mm')}
     <div class="date-row"><span>Nipoã,</span><input data-doc="r" data-k="dia" style="width:10mm" maxlength="2" inputmode="numeric" ${ro}><span>de</span><input data-doc="r" data-k="mes" style="width:48mm" list="meses" ${ro}><span>de <span data-doc="a" data-k="ano" data-txt="1"></span>.</span></div>
     <datalist id="meses">${MESES.map(m => `<option>${m}</option>`).join('')}</datalist>
     <div class="sigs">
@@ -593,7 +599,7 @@ function renderSheets(){
       if (f.classList.contains('area')) fit(f);
       queue(f.dataset.doc, f.dataset.k, getVal(f));
     });
-    if (f.classList.contains('area')) f.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+    if (f.isContentEditable) f.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
   });
   const sx = sh.querySelector('[data-sexo]');
   if (sx) {
@@ -608,7 +614,7 @@ function renderSheets(){
 function paintSexo(sx, v){ sx.querySelectorAll('.chk').forEach(c => c.querySelector('.sq').textContent = c.dataset.v === v ? 'X' : ''); }
 function setVal(f, v){
   v = v == null ? '' : String(v);
-  if (f.dataset.txt) f.textContent = v; else if (f.isContentEditable || f.classList.contains('area')) { if (f.innerText !== v) f.innerText = v; } else if (f.value !== v) f.value = v;
+  if (f.dataset.txt) f.textContent = v; else if (f.tagName !== 'INPUT') { if (f.innerText !== v) f.innerText = v; } else if (f.value !== v) f.value = v;
 }
 function getVal(f){
   if (f.dataset.k === 'ano') return parseInt(f.value, 10) || f.value;
@@ -626,11 +632,7 @@ function maskDate(f){
   if (d.length > 4) d = d.slice(0,2) + '/' + d.slice(2,4) + '/' + d.slice(4); else if (d.length > 2) d = d.slice(0,2) + '/' + d.slice(2);
   f.value = d;
 }
-function fit(a){
-  let size = 11; a.style.fontSize = size + 'pt';
-  while (a.scrollHeight > a.clientHeight + 1 && size > 7.5) { size -= 0.5; a.style.fontSize = size + 'pt'; }
-  a.classList.toggle('over', a.scrollHeight > a.clientHeight + 1);
-}
+function fit(a){ /* os quadros crescem com o texto; o que passar continua na folha seguinte ao imprimir */ }
 
 /* ---------- salvar ---------- */
 const pend = { a: null, r: null }; let saveT = null;
