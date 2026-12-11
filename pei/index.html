@@ -235,7 +235,7 @@ const nomeLogin = m => ehInterno(m) ? String(m).slice(0, -DOM_LOGIN.length).spli
 const normT = s => String(s || '').trim().replace(/\s+/g, ' ');
 
 let FB, auth, db, me = null, isAdmin = false, perfil = {}, myKey = '';
-const S = { ano: ANO_ATUAL, alunos: [], turmas: [], pasta: null, aid: null, aluno: null, regs: {}, tab: 'f1', rid: null, reg: null };
+const S = { ano: ANO_ATUAL, alunos: [], turmas: [], pasta: null, aid: null, aluno: null, regs: {}, regsOk: false, tab: 'auto', rid: null, reg: null };
 let unsubList = null, unsubTurmas = null, unsubAluno = null, unsubRegs = null, unsubReg = null;
 
 /* =================== conexão =================== */
@@ -410,7 +410,7 @@ function renderList(){
     $('#lRen') && ($('#lRen').onclick = () => renomearTurma(pasta));
     $('#lDelT') && ($('#lDelT').onclick = () => excluirTurma(pasta));
   }
-  box.querySelectorAll('.aitem').forEach(b => b.addEventListener('click', () => openAluno(b.dataset.id, 'f1')));
+  box.querySelectorAll('.aitem').forEach(b => b.addEventListener('click', () => openAluno(b.dataset.id)));
 }
 function turmasDoAno(ano){ const s = new Set(); S.turmas.forEach(t => +t.ano === +ano && t.nome && s.add(normT(t.nome))); S.alunos.forEach(a => +a.ano === +ano && a.turma && s.add(normT(a.turma))); return [...s].sort((x, y) => x.localeCompare(y, 'pt', { numeric: true })); }
 
@@ -437,7 +437,7 @@ async function renomearTurma(p){
   } catch(e){ r.error('Não consegui renomear (' + code(e) + ').'); }
 }
 async function excluirTurma(p){
-  if (p.alunos.length) { const r = await dialog('Excluir turma', `<p>A turma <b>${esc(p.nome)}</b> ainda tem ${p.alunos.length} aluno(s). Mude a turma deles na Folha 1 (ou renomeie a turma) antes de excluir.</p>`, 'Entendi'); r && r.close(); return; }
+  if (p.alunos.length) { const r = await dialog('Excluir turma', `<p>A turma <b>${esc(p.nome)}</b> ainda tem ${p.alunos.length} aluno(s). Mude a turma deles no campo Turma do PEI (ou renomeie a turma) antes de excluir.</p>`, 'Entendi'); r && r.close(); return; }
   const r = await dialog('Excluir turma', `<p>Excluir a turma <b>${esc(p.nome)}</b> (${esc(p.ano)})?</p>`, 'Excluir', null, true);
   if (!r) return;
   try { if (p.tid) await FB.deleteDoc(FB.doc(db, 'pei_turmas', p.tid)); S.pasta = null; r.close(); renderList(); }
@@ -465,33 +465,43 @@ $('#bNovo').addEventListener('click', async () => {
     r.close();
     if (S.ano !== 'todos' && ano !== S.ano) { S.ano = ano; fillAnos(); }
     S.pasta = chavePasta(ano, turma);
-    openAluno(ref.id, 'f1');
+    openAluno(ref.id, 'b1');
   } catch(e){ r.error('Não consegui criar (' + code(e) + ').'); }
 });
 
-/* ---------- aluno ---------- */
+/* ---------- aluno: cada bimestre mostra o PEI completo (dados do aluno + folha do professor) ---------- */
 function openAluno(id, tab, rid){
   unsubList && unsubList(); unsubList = null;
   if (!unsubTurmas) listen();
-  S.aid = id; S.tab = tab || 'f1'; S.rid = rid || null; S.aluno = null; S.regs = {};
+  S.aid = id; S.tab = tab || 'auto'; S.rid = rid || null; S.aluno = null; S.regs = {}; S.regsOk = false;
   $('#vList').hidden = true; $('#vAluno').hidden = false; $('#bBack').hidden = false; $('#bBack').textContent = '← Voltar';
   ['#selAno','#q','#bNovo'].forEach(s => $(s).hidden = true);
-  $('#sheets').innerHTML = ''; $('#panel').innerHTML = '<span class="note">Carregando…</span>';
+  $('#sheets').innerHTML = ''; $('#tabs').innerHTML = ''; $('#panel').innerHTML = '<span class="note">Carregando…</span>';
   const aref = FB.doc(db, 'pei_alunos', id);
+  let shown = false;
+  const tryFirst = () => {
+    if (shown || !S.aluno || !S.regsOk) return;
+    shown = true;
+    if (S.tab === 'auto') {                     // abre no bimestre mais recente com a folha deste professor; senão o 1º
+      const meus = Object.values(S.regs).filter(ehMeu).map(r => r.bimestre);
+      S.tab = 'b' + (meus.length ? Math.max(...meus) : 1);
+    }
+    render();
+  };
   unsubAluno = FB.onSnapshot(aref, d => {
     if (!d.exists()) { status('Esse PEI foi excluído'); openList(); return; }
-    const first = !S.aluno; S.aluno = d.data();
+    S.aluno = d.data();
     $('#tTitle').textContent = (S.aluno.estudante || '(sem nome)') + ' · ' + (S.aluno.ano || '');
-    if (first) render(); else { renderTabs(); if (S.tab !== 'f1') renderPanel(); applyRemote('a', S.aluno); }
+    if (!shown) tryFirst(); else { renderTabs(); renderPanel(); applyRemote('a', S.aluno); }
   }, e => status('Erro ao abrir: ' + code(e), true));
   unsubRegs = FB.onSnapshot(FB.collection(aref, 'registros'), snap => {
-    S.regs = {}; snap.docs.forEach(d => S.regs[d.id] = { id: d.id, ...d.data() });
-    if (S.aluno) { renderTabs(); if (S.tab !== 'f1') renderPanel(); }
-  });
+    S.regs = {}; snap.docs.forEach(d => S.regs[d.id] = { id: d.id, ...d.data() }); S.regsOk = true;
+    if (!shown) tryFirst(); else { renderTabs(); renderPanel(); }
+  }, () => { S.regsOk = true; tryFirst(); });
 }
 function renderTabs(){
   const cnt = [0,0,0,0,0]; Object.values(S.regs).forEach(r => cnt[r.bimestre] = (cnt[r.bimestre] || 0) + 1);
-  const t = [['f1', 'Folha 1 · Dados do aluno']].concat([1,2,3,4].map(b => ['b' + b, `${b}º bimestre${cnt[b] ? ' (' + cnt[b] + ')' : ''}`]));
+  const t = [1,2,3,4].map(b => ['b' + b, `${b}º bimestre${cnt[b] ? ' (' + cnt[b] + ')' : ''}`]);
   $('#tabs').innerHTML = t.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-t="${k}">${esc(l)}</button>`).join('');
   $('#tabs').querySelectorAll('.tab').forEach(b => b.addEventListener('click', async () => {
     if (b.dataset.t === S.tab) return;
@@ -499,31 +509,18 @@ function renderTabs(){
   }));
 }
 function render(){
-  if (S.tab !== 'f1' && !S.rid) {
+  if (!S.rid) {
     const b = +S.tab.slice(1);
     const doB = Object.values(S.regs).filter(r => r.bimestre === b); const mine = doB.find(ehMeu) || doB[0]; if (mine) S.rid = mine.id;
   }
   renderTabs(); renderPanel();
-  if (S.tab === 'f1') { stopReg(); renderSheets(); }
-  else if (S.rid) openReg(S.rid); else { stopReg(); $('#sheets').innerHTML = ''; }
+  if (S.rid) openReg(S.rid); else { stopReg(); renderSheets(); }
 }
 const ehMeu = r => !!r && (r.autorUid === me.uid || (!!myKey && r.autorLogin === myKey));
 function canEditReg(r){ return r && (ehMeu(r) || isAdmin); }
 
 function renderPanel(){
   const p = $('#panel');
-  if (S.tab === 'f1') {
-    p.innerHTML = `<div class="note">Esta folha é compartilhada: os dados do aluno aparecem junto com todas as folhas de bimestre. Tudo é salvo sozinho, e cada parte cresce conforme você escreve.</div>
-      <div class="acts">
-        <button class="btn primary" id="pPrint">Salvar PDF da folha 1</button>
-        <button class="btn" id="pCopy">Copiar para outro ano</button>
-        ${isAdmin ? '<button class="btn danger" id="pDel">Excluir este PEI</button>' : ''}
-      </div>`;
-    $('#pPrint').onclick = () => salvarPDF();
-    $('#pCopy').onclick = copyYear;
-    isAdmin && ($('#pDel').onclick = delAluno);
-    return;
-  }
   const b = +S.tab.slice(1);
   const regs = Object.values(S.regs).filter(r => r.bimestre === b).sort((x, y) => (x.docente || '').localeCompare(y.docente || '', 'pt'));
   const mine = regs.find(ehMeu);
@@ -533,15 +530,21 @@ function renderPanel(){
     <div class="regs">${regs.map(r => `<button class="reg ${r.id === S.rid ? 'on' : ''}" data-r="${esc(r.id)}">${esc(r.docente || '(sem nome)')}<small>${esc(r.funcao || '')}${ehMeu(r) ? ' · sua' : ''}</small></button>`).join('')}</div>
     <div class="acts">
       ${mine ? '' : `<button class="btn primary" id="pNew">+ Fazer minha folha do ${b}º bimestre</button>`}
-      ${cur ? '<button class="btn primary" id="pPrint">Salvar PDF (folha 1 + esta)</button>' : ''}
+      ${cur ? `<button class="btn primary" id="pPrint">Salvar PDF do ${b}º bimestre</button>` : ''}
       ${cur && canEditReg(cur) ? '<button class="btn" id="pDocente">Mudar nome / função</button><button class="btn danger" id="pDelReg">Excluir esta folha</button>' : ''}
     </div>
-    ${cur && !canEditReg(cur) ? '<div class="note" style="margin-top:8px">Esta folha é de outro professor: você pode ver e imprimir, mas não alterar.</div>' : ''}`;
+    ${cur && !canEditReg(cur) ? '<div class="note" style="margin-top:8px">A parte do professor é de outra pessoa: você pode ver e salvar o PDF, mas não alterar. Os dados do aluno (primeira página) são de todos.</div>' : ''}
+    <div class="acts" style="margin-top:8px;padding-top:8px;border-top:1px solid #eee">
+      <button class="btn" id="pCopy">Copiar PEI para outro ano</button>
+      ${isAdmin ? '<button class="btn danger" id="pDel">Excluir este PEI</button>' : ''}
+    </div>`;
   p.querySelectorAll('.reg').forEach(x => x.addEventListener('click', async () => { await flush(); S.rid = x.dataset.r; renderPanel(); openReg(S.rid); }));
   $('#pNew') && ($('#pNew').onclick = () => newReg(b));
   $('#pPrint') && ($('#pPrint').onclick = () => salvarPDF());
   $('#pDocente') && ($('#pDocente').onclick = editDocente);
   $('#pDelReg') && ($('#pDelReg').onclick = delReg);
+  $('#pCopy').onclick = copyYear;
+  $('#pDel') && ($('#pDel').onclick = delAluno);
 }
 
 function stopReg(){ unsubReg && unsubReg(); unsubReg = null; S.reg = null; }
@@ -550,7 +553,7 @@ function openReg(rid){
   const ref = FB.doc(db, 'pei_alunos', S.aid, 'registros', rid);
   let first = true;
   unsubReg = FB.onSnapshot(ref, d => {
-    if (!d.exists()) { S.rid = null; stopReg(); $('#sheets').innerHTML = ''; renderPanel(); return; }
+    if (!d.exists()) { S.rid = null; stopReg(); renderSheets(); renderPanel(); return; }
     S.reg = { id: d.id, ...d.data() };
     if (first) { first = false; renderSheets(); } else applyRemote('r', S.reg);
   });
@@ -560,7 +563,7 @@ function openReg(rid){
 const area = (k, doc, h, title, ed, style) => `<div class="sec" style="${style}"><h2>${title}</h2><div class="area" contenteditable="${ed}" data-doc="${doc}" data-k="${k}" data-ph="Toque para escrever..."></div></div>`;
 function page1(ed){
   const ro = ed ? '' : 'readonly';
-  return `<div class="page ${ed ? '' : 'ro'}">${ed ? '' : '<span class="lock noprint">Folha 1 · edite na aba “Folha 1”</span>'}<div class="frame">
+  return `<div class="page ${ed ? '' : 'ro'}"><div class="frame">
     <div class="header"><img src="cabecalho.jpg" alt="Prefeitura Municipal de Nipoã – EMEF Dr. Sidney Scaff"></div>
     <div class="title">PLANO EDUCACIONAL INDIVIDUALIZADO – ANO LETIVO DE ${ed ? '<input data-doc="a" data-k="ano" inputmode="numeric" maxlength="4">' : '<span data-doc="a" data-k="ano" data-txt="1"></span>'}</div>
     <div class="row"><span class="lbl">Estudante</span><input class="box-in grow" data-doc="a" data-k="estudante" ${ro}></div>
@@ -595,9 +598,7 @@ function page2(ed, b){
 }
 function renderSheets(){
   const sh = $('#sheets');
-  if (S.tab === 'f1') sh.innerHTML = page1(true);
-  else if (S.reg) sh.innerHTML = page1(false) + page2(canEditReg(S.reg), S.reg.bimestre);
-  else { sh.innerHTML = ''; return; }
+  sh.innerHTML = page1(true) + (S.reg ? page2(canEditReg(S.reg), S.reg.bimestre) : '');
   sh.querySelectorAll('[data-k]').forEach(f => {
     const src = f.dataset.doc === 'a' ? S.aluno : S.reg;
     setVal(f, (src || {})[f.dataset.k]);
@@ -613,10 +614,9 @@ function renderSheets(){
   const sx = sh.querySelector('[data-sexo]');
   if (sx) {
     paintSexo(sx, (S.aluno || {}).sexo);
-    if (S.tab === 'f1') sx.querySelectorAll('.chk').forEach(c => c.addEventListener('click', () => {
+    sx.querySelectorAll('.chk').forEach(c => c.addEventListener('click', () => {
       const v = (S.aluno.sexo === c.dataset.v) ? '' : c.dataset.v; S.aluno.sexo = v; paintSexo(sx, v); queue('a', 'sexo', v);
     }));
-    else sx.closest('.page').classList.remove('ed');
   }
   requestAnimationFrame(() => { sh.querySelectorAll('.area').forEach(fit); zoomPages(); });
 }
@@ -677,7 +677,7 @@ async function newReg(b){
     <label>Seu nome (como vai sair em “Docente”)</label><input id="dDoc" value="${esc(perfil.nome || '')}" autocomplete="name">
     <label>Sua função</label><select id="dFun">${FUNCOES.map(f => `<option ${f === perfil.funcao ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
     <label>Começar com o texto de</label><select id="dBase"><option value="">Folha em branco</option>${outros.map(o => `<option value="${esc(o.id)}">${o.bimestre}º bim · ${esc(o.docente || '(sem nome)')}</option>`).join('')}</select>
-    <div class="note" style="margin-top:8px">Os dados do aluno vêm da Folha 1 e o nome da coordenadora já vem preenchido na assinatura.</div>`, 'Criar folha', () => $('#dDoc').value.trim() ? '' : 'Digite seu nome.');
+    <div class="note" style="margin-top:8px">Os dados do aluno (primeira página) já vêm prontos e o nome da coordenadora já vem preenchido na assinatura.</div>`, 'Criar folha', () => $('#dDoc').value.trim() ? '' : 'Digite seu nome.');
   if (!r) return;
   const nome = $('#dDoc').value.trim(), funcao = $('#dFun').value, base = $('#dBase').value;
   let txt = { adaptacoes: '', planejamento: '', habilidade: '' };
@@ -737,7 +737,7 @@ async function delAluno(){
 async function copyYear(){
   await flush();
   const r = await dialog('Copiar para outro ano', `
-    <p class="note">Cria um PEI novo com os dados da Folha 1 (aluno, saúde, limitações, coordenadora). As folhas de bimestre começam vazias.</p>
+    <p class="note">Cria um PEI novo com os dados do aluno (primeira página e coordenadora). As folhas de bimestre começam vazias.</p>
     <label>Ano letivo do novo PEI</label><input id="dAno" type="number" inputmode="numeric" value="${(+S.aluno.ano || ANO_ATUAL) + 1}">`, 'Copiar');
   if (!r) return;
   const ano = parseInt($('#dAno').value, 10);
@@ -745,7 +745,7 @@ async function copyYear(){
   const { resumo, criadoEm, atualizadoEm, ...base } = S.aluno;
   try {
     const ref = await FB.addDoc(FB.collection(db, 'pei_alunos'), { ...base, ano, resumo: {}, criadoPor: me.email, criadoEm: FB.serverTimestamp(), atualizadoPor: me.email, atualizadoEm: FB.serverTimestamp() });
-    r.close(); if (S.ano !== 'todos') { S.ano = ano; fillAnos(); } openAluno(ref.id, 'f1');
+    r.close(); if (S.ano !== 'todos') { S.ano = ano; fillAnos(); } openAluno(ref.id, 'b1');
   } catch(e){ r.error('Não consegui copiar (' + code(e) + ').'); }
 }
 
@@ -946,7 +946,7 @@ async function salvarPDF(){
     }
     const limpa = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '_');
     let nome = 'PEI_' + limpa(S.aluno.ano) + '_' + (limpa(S.aluno.estudante) || 'aluno');
-    nome += S.tab === 'f1' ? '_folha1' : '_' + S.reg.bimestre + 'bim_' + (limpa(S.reg.docente) || 'docente');
+    nome += S.reg ? '_' + S.reg.bimestre + 'bim_' + (limpa(S.reg.docente) || 'docente') : '_dados';
     const blob = pdf.output('blob'), url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = nome + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
