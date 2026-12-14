@@ -4,6 +4,7 @@
 window.CHAMADA_CONFIG = {
   adminEmail: "phillcampinho@gmail.com",
   escola: "EMEF. \"DR. SIDNEY SCAFF\"",
+  anoInicial: 2027, // anos anteriores não contam na chamada nem nos relatórios
   firebase: {
     apiKey: "AIzaSyB4SRsG3KNSSkiun9CZ6GCblLfDR_xhPhM",
     authDomain: "chamada-29c9a.firebaseapp.com",
