@@ -333,7 +333,12 @@ function proxLetivo(d,dir){let x=d;for(let i=0;i<400;i++){x=shift(x,dir);if(leti
 const salasList=t=>Object.entries(S.salas).map(([id,s])=>({id,...s})).filter(s=>!t||s.turno===t).sort(byName);
 const alunosDe=sid=>Object.entries(S.alunos).map(([id,a])=>({id,...a})).filter(a=>a.salaId===sid).sort(byName);
 const ativos=sid=>alunosDe(sid).filter(a=>!a.saiuEm);
-const naData=(sid,d)=>alunosDe(sid).filter(a=>!a.saiuEm||d<=a.saiuEm);
+/* hist: salas anteriores do aluno, [{salaId, ate}] em ordem — esteve na sala até a data "ate" */
+const salaNaData=(a,d)=>{for(const h of a.hist||[])if(d<=h.ate)return h.salaId;return a.salaId};
+const passouPor=(a,sid)=>a.salaId===sid||(a.hist||[]).some(h=>h.salaId===sid);
+const naData=(sid,d)=>Object.entries(S.alunos).map(([id,a])=>({id,...a})).filter(a=>salaNaData(a,d)===sid&&(!a.saiuEm||d<=a.saiuEm)).sort(byName);
+const daSala=sid=>Object.entries(S.alunos).map(([id,a])=>({id,...a})).filter(a=>passouPor(a,sid)).sort(byName);
+const trocaSala=(a,para)=>({...a,salaId:para,de:nomeSala(a.salaId),transferidoEm:today(),hist:[...(a.hist||[]),{salaId:a.salaId,ate:shift(today(),-1)}]});
 const chId=(sid,d)=>sid+'_'+d;
 const chamadasLetivas=()=>Object.values(S.chamadas).filter(c=>letivo(c.data));
 const nomeEscola=()=>S.config.escola||(window.CHAMADA_CONFIG&&window.CHAMADA_CONFIG.escola)||'';
@@ -427,7 +432,7 @@ function renderAlunos(v){
 function freqData(){
   const P=periodo($('#per').value);
   const docs=chamadasLetivas().filter(c=>c.salaId===sel&&inP(P,c.data)&&Object.keys(c.marcas||{}).length);
-  const rows=alunosDe(sel).filter(a=>!a.saiuEm||docs.some(c=>c.marcas[a.id])).map(a=>{let P=0,F=0,J=0,T=0;docs.forEach(c=>{const x=c.marcas[a.id];if(x==='P')P++;else if(x==='F')F++;else if(x==='J')J++;else if(x==='T')T++});const t=P+F;return{a,P,F,J,T,t,pct:t?Math.round(P/t*100):null}});
+  const rows=daSala(sel).filter(a=>(a.salaId===sel&&!a.saiuEm)||docs.some(c=>c.marcas[a.id])).map(a=>{let P=0,F=0,J=0,T=0;docs.forEach(c=>{const x=c.marcas[a.id];if(x==='P')P++;else if(x==='F')F++;else if(x==='J')J++;else if(x==='T')T++});const t=P+F;return{a,P,F,J,T,t,pct:t?Math.round(P/t*100):null}});
   return{rows,docs:docs.sort((a,b)=>b.data.localeCompare(a.data))};
 }
 function renderFreq(v){
@@ -435,7 +440,7 @@ function renderFreq(v){
   $('#per').innerHTML=opcoesPeriodo(chamadasLetivas().filter(c=>c.salaId===sel).map(c=>c.data),cur,true);
   const {rows,docs}=freqData(),low=rows.filter(r=>r.pct!==null&&r.pct<75).length;
   v.innerHTML=`<div class="cards3"><div class="big"><b>${docs.length}</b><span>Dias letivos com chamada</span></div><div class="big f"><b>${low}</b><span>Abaixo de 75%</span></div><div class="big p"><b>${rows.filter(r=>r.pct!==null&&r.pct>=75).length}</b><span>Frequência em dia</span></div></div>
-  <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td><a href="#" data-ficha="${esc(r.a.id)}" style="color:inherit;text-decoration:none">${esc(nomeN(r.a.nome))}</a>${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
+  <div class="list" style="overflow-x:auto;margin-top:12px"><table class="stack"><thead><tr><th>Nº</th><th>Aluno</th><th>P</th><th>F</th><th>J</th><th>T</th><th>Frequência</th><th>%</th></tr></thead><tbody>${rows.map((r,i)=>{const bad=r.pct!==null&&r.pct<75;return `<tr><td>${i+1}</td><td><a href="#" data-ficha="${esc(r.a.id)}" style="color:inherit;text-decoration:none">${esc(nomeN(r.a.nome))}</a>${r.a.saiuEm?` <small style="color:var(--t);font-weight:800">saiu em ${dm(r.a.saiuEm)}</small>`:r.a.salaId!==sel?` <small style="color:var(--mute)">foi para ${esc(nomeSala(r.a.salaId))}</small>`:''}</td><td>${r.P}</td><td>${r.F}</td><td>${r.J}</td><td>${r.T}</td><td><div class="meter"><i style="width:${r.pct??0}%;${bad?'background:var(--f)':''}"></i></div></td><td class="${bad?'low':''}">${r.pct===null?'—':r.pct+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">Sem alunos</td></tr>'}</tbody></table></div>
   <p class="note">Em vermelho, abaixo de 75% — a frequência mínima exigida pela LDB. Fins de semana, feriados e dias marcados como J (justificada) ou T não entram no cálculo.</p>
   <div class="sec"><h2>Chamadas registradas</h2><div class="list">${docs.length?docs.map(c=>{const k={P:0,F:0,J:0,T:0};Object.values(c.marcas).forEach(x=>{if(k[x]!==undefined)k[x]++});return `<button class="hrow" data-goday="${c.data}"><b>${esc(cap(shortDate(c.data)))}</b><span class="cts"><span style="color:var(--p)">${k.P} P</span><span style="color:var(--f)">${k.F} F</span><span style="color:var(--a)">${k.J} J</span><span style="color:var(--t)">${k.T} T</span></span></button>`}).join(''):'<div class="empty">Nenhuma chamada neste período.</div>'}</div></div>`;
 }
@@ -711,7 +716,7 @@ function ouvir(){
   let f1=true;
   unsubs.push(FB.onSnapshot(FB.collection(db,'escolas',ESC,'chamadas'),{includeMetadataChanges:true},snap=>{
     const m={},sh={};
-    snap.forEach(d=>{const v=d.data();for(const [dia,o] of Object.entries(v.dias||{})){if(!o||!v.salaId)continue;const k=v.salaId+'_'+dia,c={salaId:v.salaId,data:dia,marcas:o.marcas||{},em:o.em||0};m[k]=c;sh[k]=stable(c)}});
+    snap.forEach(d=>{const v=d.data();for(const [dia,o] of Object.entries(v.dias||{})){if(!o||!v.salaId)continue;const k=v.salaId+'_'+dia,c={salaId:v.salaId,data:dia,marcas:o.marcas||{},em:o.em||0};m[k]=c;sh[k]=clean(c)}});
     S.chamadas=m;shadow.chamadas=sh;meta(snap.metadata);if(f1){f1=false;pronto()}render();
   },erro));
   let f2=true;
@@ -723,11 +728,14 @@ function syncDiff(){
   for(const col of COLS){const cur=S[col],sh=shadow[col];
     for(const id in cur){const j=stable(cur[id]);if(sh[id]!==j){const v=clean(cur[id]);ops.push(b=>b.set(dref(col,id),v));sh[id]=j}}
     for(const id of Object.keys(sh))if(!(id in cur)){ops.push(b=>b.delete(dref(col,id)));delete sh[id]}}
-  const dia=(k,c)=>{const i=k.lastIndexOf('_'),sid=k.slice(0,i),d=k.slice(i+1),r=dref('chamadas',sid+'_'+d.slice(0,7)),fp=new FB.FieldPath('dias',d);
-    const val=c?{marcas:clean(c.marcas||{}),em:c.em||Date.now()}:FB.deleteField();
-    ops.push(b=>b.set(r,{salaId:sid,mes:d.slice(0,7),dias:{[d]:val}},{mergeFields:['salaId','mes',fp]}))};
+  /* chamadas: grava só os alunos que mudaram, para dois aparelhos na mesma sala não apagarem um ao outro */
+  const dia=(k,c,o)=>{const i=k.lastIndexOf('_'),sid=k.slice(0,i),d=k.slice(i+1),r=dref('chamadas',sid+'_'+d.slice(0,7));
+    if(!c){ops.push(b=>b.set(r,{salaId:sid,mes:d.slice(0,7),dias:{[d]:FB.deleteField()}},{mergeFields:['salaId','mes',new FB.FieldPath('dias',d)]}));return}
+    const om=(o&&o.marcas)||{},nm=c.marcas||{},mk={},fs=['salaId','mes',new FB.FieldPath('dias',d,'em')];
+    for(const a of new Set([...Object.keys(om),...Object.keys(nm)]))if(om[a]!==nm[a]){mk[a]=a in nm?nm[a]:FB.deleteField();fs.push(new FB.FieldPath('dias',d,'marcas',a))}
+    ops.push(b=>b.set(r,{salaId:sid,mes:d.slice(0,7),dias:{[d]:{marcas:mk,em:c.em||Date.now()}}},{mergeFields:fs}))};
   const sh=shadow.chamadas,cur=S.chamadas;
-  for(const k in cur){const j=stable(cur[k]);if(sh[k]!==j){dia(k,cur[k]);sh[k]=j}}
+  for(const k in cur){if(!sh[k]||stable(sh[k])!==stable(cur[k])){dia(k,cur[k],sh[k]);sh[k]=clean(cur[k])}}
   for(const k of Object.keys(sh))if(!(k in cur)){dia(k,null);delete sh[k]}
   const cfg=cfgDe(S.config),cj=stable(cfg);
   if(cj!==shadow.config){const v=clean(cfg);ops.push(b=>b.set(dref('config','calendario'),v));shadow.config=cj}
@@ -961,7 +969,7 @@ function transferAluno(id){
   <p class="note" style="margin-left:0">As chamadas já feitas continuam no histórico da sala atual.</p>
   <div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Trocar de sala</button></div>`,fd=>{
     const para=String(fd.get('para'));if(!S.salas[para])return false;
-    save('alunos',id,{...a,salaId:para,de:nomeSala(a.salaId),transferidoEm:today()});toast(a.nome+' agora está no '+S.salas[para].nome);
+    save('alunos',id,trocaSala(a,para));toast(a.nome+' agora está no '+S.salas[para].nome);
   });
 }
 function moveMany(){
@@ -977,7 +985,7 @@ function moveMany(){
     const ids=fd.getAll('a').map(String).filter(id=>S.alunos[id]),para=String(fd.get('para'));
     if(!ids.length){$('#merr').textContent='Marque pelo menos um aluno.';return false}
     if(!S.salas[para])return false;
-    const de=nomeSala(sel);ids.forEach(id=>{S.alunos[id]={...S.alunos[id],salaId:para,de,transferidoEm:today()}});persist();render();
+    ids.forEach(id=>{S.alunos[id]=trocaSala(S.alunos[id],para)});persist();render();
     toast(`${ids.length} aluno${ids.length>1?'s':''} ${ids.length>1?'foram':'foi'} para o ${S.salas[para].nome}`);
   },true);
   f.querySelector('#mvAll').onclick=()=>{const cbs=[...f.querySelectorAll('input[name=a]')],all=cbs.every(c=>c.checked);cbs.forEach(c=>c.checked=!all)};
@@ -1033,7 +1041,7 @@ document.addEventListener('click',e=>{
   if(d.da)return needAdmin(()=>delAluno(d.da));
   if(d.volta)return needAdmin(()=>{const a={...S.alunos[d.volta]};delete a.saiuEm;save('alunos',d.volta,a);toast(a.nome+' voltou para a lista')});
   if(t.id==='goNext'){date=proxLetivo(date,1);render();return}
-  if(t.id==='allP'){const m={};naData(sel,date).forEach(a=>m[a.id]='P');setMarcas(()=>m);return}
+  if(t.id==='allP'){setMarcas(m=>{naData(sel,date).forEach(a=>{if(!m[a.id])m[a.id]='P'});return m});return}
   if(t.id==='clr'){if(S.chamadas[chId(sel,date)])modal(`<h3>Limpar a chamada deste dia?</h3><p>As marcações de ${esc(longDate(date))} serão apagadas.</p><div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button><button class="btn pri" type="submit">Limpar</button></div>`,()=>save('chamadas',chId(sel,date),null));return}
 });
 $('#adm').onclick=()=>CLOUD?(user&&!user.isAnonymous?contaMenu():showLogin('')):(admin?adminMenu():unlock());
@@ -1056,6 +1064,11 @@ $('#rfil').addEventListener('change',render);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&admin&&!CLOUD)lock()});
+/* virou o dia com o app aberto: quem estava no "hoje" passa para o novo dia; uma data escolhida à mão fica */
+let hojeVisto=today();
+function checaDia(){const h=today();if(h===hojeVisto)return;if(date===hojeVisto)date=h;hojeVisto=h;render()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaDia()});
+window.addEventListener('focus',checaDia);setInterval(checaDia,60*1000);
 $('#copy').onclick=async()=>{
   const {rows}=freqData(),s=S.salas[sel];
   const txt=['Sala\tTurno\tNº\tAluno\tPresenças\tFaltas\tJustificadas\tTransferido\tFrequência %',...rows.map((r,i)=>[s.nome,s.turno,i+1,nomeN(r.a.nome),r.P,r.F,r.J,r.T,r.pct??''].join('\t'))].join('\n');
